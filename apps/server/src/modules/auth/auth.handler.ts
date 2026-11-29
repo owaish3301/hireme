@@ -1,11 +1,9 @@
-import type { Request, Response } from "express";
+import type { CookieOptions, Request, Response } from "express";
 import type { AuthService } from "./auth.service.js";
 import {
   OAUTH_COOKIES,
-  oauthCookieOptions,
   REFRESH_COOKIE_NAME,
   REFRESH_TOKEN_TTL_MS,
-  refreshCookieOptions,
 } from "./auth.constant.js";
 import { UnauthenticatedError } from "../../error/auth.error.js";
 import { sendSuccess } from "../../utils/response.js";
@@ -13,7 +11,10 @@ import { NotFoundError } from "../../error/client.error.js";
 
 const OAUTH_COOKIE_MAX_AGE_MS = 10 * 60 * 1000;
 
-const clearOAuthCookies = (res: Response) => {
+const clearOAuthCookies = (
+  res: Response,
+  oauthCookieOptions: CookieOptions,
+) => {
   for (const name of Object.values(OAUTH_COOKIES)) {
     res.clearCookie(name, oauthCookieOptions);
   }
@@ -22,9 +23,13 @@ const clearOAuthCookies = (res: Response) => {
 export const makeAuthHandler = ({
   service,
   FRONTEND_URL,
+  oauthCookieOptions,
+  refreshCookieOptions,
 }: {
   service: AuthService;
   FRONTEND_URL: string;
+  oauthCookieOptions: CookieOptions;
+  refreshCookieOptions: CookieOptions;
 }) => {
   return {
     handleRedirectToGoogle: async (_req: Request, res: Response) => {
@@ -54,7 +59,7 @@ export const makeAuthHandler = ({
       const nonce: unknown = req.cookies?.[OAUTH_COOKIES.nonce];
       const codeVerifier: unknown = req.cookies?.[OAUTH_COOKIES.codeVerifier];
       // one-time use: clear all of them whatever happens next
-      clearOAuthCookies(res);
+      clearOAuthCookies(res, oauthCookieOptions);
       if (
         typeof stateCookie !== "string" ||
         !stateCookie ||
@@ -126,11 +131,9 @@ export const makeAuthHandler = ({
     },
     handleLogout: async (req: Request, res: Response) => {
       const refreshToken: unknown = req.cookies?.[REFRESH_COOKIE_NAME];
-      if (!refreshToken || typeof refreshToken !== "string") {
-        throw new UnauthenticatedError();
+      if (refreshToken && typeof refreshToken === "string") {
+        await service.logout(refreshToken);
       }
-
-      await service.logout(refreshToken);
 
       res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions);
       return sendSuccess(res, {});

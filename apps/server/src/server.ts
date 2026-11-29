@@ -1,37 +1,11 @@
-import express from "express";
 import { config } from "./config/env.js";
-import { Router } from "express";
-import {
-  GlobalErrorHandler,
-  NotFoundHandler,
-} from "./modules/globals/handler.js";
-import helmet from "helmet";
-import cors from "cors";
-import { logger, pinoApiLoggerConfig } from "./lib/logger.js";
 import { db } from "./prisma/db.js";
-import { corsOptions } from "./modules/globals/corsConfig.js";
-import cookieParser from "cookie-parser";
-import { makeHealthModule } from "./modules/health/health.module.js";
-import { makeAuthModule } from "./modules/auth/auth.module.js";
+import { makeApp } from "./app.js";
+import { makeLogger } from "./lib/logger.js";
 
-const app = express();
+const logger = makeLogger(config.NODE_ENV);
 
-app.use(pinoApiLoggerConfig);
-app.use(cors(corsOptions));
-app.use(helmet());
-app.use(express.json());
-app.use(cookieParser());
-
-const apiRouter = Router();
-apiRouter.use("", makeHealthModule({ db }));
-const auth = makeAuthModule({ db, config });
-apiRouter.use("/auth", auth.router);
-
-app.use("/api", apiRouter);
-
-// must come after all routes: only reached when nothing above matched
-app.use(NotFoundHandler);
-app.use(GlobalErrorHandler);
+const app = makeApp({ db, config, logger });
 
 export const server = app.listen(config.PORT, () => {
   logger.info(`Server listening on port ${config.PORT}`);

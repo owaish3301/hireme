@@ -1,5 +1,5 @@
 import type { CookieOptions } from "express";
-import { config } from "../../config/env.js";
+import type { Config } from "../../config/env.js";
 
 export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 export const ACCESS_TOKEN_TTL_SEC = 10 * 60; // 10 minutes
@@ -15,11 +15,15 @@ export const JWT_AUDIENCE = "hireme-client";
 
 export const REFRESH_COOKIE_NAME = "refresh_token";
 
-export const refreshCookieOptions: CookieOptions = {
-  httpOnly: true,
-  secure: config.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/api/auth",
+export const makeRefreshCookieOptions = (
+  NODE_ENV: Config["NODE_ENV"],
+): CookieOptions => {
+  return {
+    httpOnly: true,
+    secure: NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/auth",
+  };
 };
 
 // short-lived cookies that carry the OAuth login attempt from /google to
@@ -30,9 +34,13 @@ export const OAUTH_COOKIES = {
   codeVerifier: "oauth_code_verifier",
 } as const;
 
-export const oauthCookieOptions: CookieOptions = {
-  httpOnly: true,
-  secure: config.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/api/auth/google",
+export const makeOauthCookieOptions = (
+  NODE_ENV: Config["NODE_ENV"],
+): CookieOptions => {
+  return {
+    httpOnly: true,
+    secure: NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/auth/google",
+  };
 };

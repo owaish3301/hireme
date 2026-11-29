@@ -129,7 +129,7 @@ export const makeAuthRepository = (db: DB) => {
       });
 
       if (!session) {
-        throw new UnauthenticatedError();
+        return;
       }
       await revokeSessionFamily(session.familyId);
       return;

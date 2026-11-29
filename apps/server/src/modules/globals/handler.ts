@@ -30,27 +30,26 @@ export function GlobalErrorHandler(
   res: Response,
   _next: NextFunction,
 ) {
-  const isKnownError = err instanceof AppError;
-  if (isKnownError) {
-    if (err.isOperational) {
-      req.log.warn({ err }, "an error occured");
-    } else {
-      req.log.error({ err }, "an error occured");
-    }
+  // our own 4xx errors: the message was written for the client
+  if (err instanceof AppError && err.statusCode && err.statusCode < 500) {
+    req.log.warn({ err }, "client error");
     return sendError(res, err.message, err.statusCode, {
-      code: err.code || errors.INTERNAL_SERVER_ERROR,
+      code: err.code ?? errors.BAD_REQUEST,
     });
-  } else if (isClientHttpError(err)) {
-    // errors from body-parser / other http-errors based middleware,
-    // e.g. malformed JSON (400) or a body over the size limit (413)
+  }
+
+  // body-parser errors, e.g. malformed JSON (400) or body too large (413)
+  if (isClientHttpError(err)) {
     req.log.warn({ err }, "bad request");
     const message =
       err.type === "entity.parse.failed" ? "malformed JSON body" : err.message;
     return sendError(res, message, err.status, { code: errors.BAD_REQUEST });
-  } else {
-    req.log.error({ err }, "Unhandled error");
-    return sendError(res, "Something went wrong", 500, {
-      code: errors.INTERNAL_SERVER_ERROR,
-    });
   }
+
+  // everything else is a server error: log the real cause, never send it
+  req.log.error({ err }, "server error");
+  const status = err instanceof AppError ? (err.statusCode ?? 500) : 500;
+  return sendError(res, "Internal server error.", status, {
+    code: errors.INTERNAL_SERVER_ERROR,
+  });
 }

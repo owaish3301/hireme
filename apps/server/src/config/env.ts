@@ -25,9 +25,13 @@ function loadConfig() {
       return port;
     })(),
     DSN: requireEnv("DATABASE_URL"),
-    NODE_ENV: ((): "production" | "development" => {
+    NODE_ENV: ((): "production" | "development" | "test" => {
       const level =
-        process.env.NODE_ENV === "production" ? "production" : "development";
+        process.env.NODE_ENV === "production"
+          ? "production"
+          : process.env.NODE_ENV === "development"
+            ? "development"
+            : "test";
       if (level === "development") {
         console.warn("Development environment");
       }
@@ -72,3 +76,4 @@ function loadConfigOrExit(): ReturnType<typeof loadConfig> {
 }
 
 export const config = loadConfigOrExit();
+export type Config = typeof config;

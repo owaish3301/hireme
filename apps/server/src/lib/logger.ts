@@ -1,20 +1,28 @@
 import pino from "pino";
-import { config } from "../config/env.js";
+import type { Config } from "../config/env.js";
 import { pinoHttp } from "pino-http";
 
-export const logger = pino({
-  level: config.NODE_ENV === "production" ? "info" : "debug",
+export const makeLogger = (NODE_ENV: Config["NODE_ENV"]) => {
+  return pino({
+    level:
+      NODE_ENV === "production"
+        ? "info"
+        : NODE_ENV === "development"
+          ? "debug"
+          : "silent",
 
-  transport:
-    config.NODE_ENV !== "production"
-      ? {
-          target: "pino-pretty",
-          options: {
-            colorize: true,
-          },
-        }
-      : undefined,
-});
+    transport:
+      NODE_ENV !== "production"
+        ? {
+            target: "pino-pretty",
+            options: {
+              colorize: true,
+            },
+          }
+        : undefined,
+  });
+};
+export type Logger = ReturnType<typeof makeLogger>;
 
 // query params whose values must never reach the logs (e.g. the OAuth
 // authorization code on /api/auth/google/callback). all other params are kept.
@@ -36,28 +44,30 @@ export function redactUrl(url: string): string {
   return `${url.slice(0, queryStart)}?${params.toString()}`;
 }
 
-export const pinoApiLoggerConfig = pinoHttp({
-  logger,
+export const makeHttpLogger = (logger: Logger) => {
+  return pinoHttp({
+    logger,
 
-  customLogLevel(_req, res, err) {
-    if (res.statusCode >= 500 || err) return "error";
-    if (res.statusCode >= 400) return "warn";
-    return "info";
-  },
-  serializers: {
-    req(req) {
-      return {
-        id: req.id,
-        method: req.method,
-        url: redactUrl(req.url),
-        remoteAddress: req.remoteAddress,
-      };
+    customLogLevel(_req, res, err) {
+      if (res.statusCode >= 500 || err) return "error";
+      if (res.statusCode >= 400) return "warn";
+      return "info";
     },
+    serializers: {
+      req(req) {
+        return {
+          id: req.id,
+          method: req.method,
+          url: redactUrl(req.url),
+          remoteAddress: req.remoteAddress,
+        };
+      },
 
-    res(res) {
-      return {
-        statusCode: res.statusCode,
-      };
+      res(res) {
+        return {
+          statusCode: res.statusCode,
+        };
+      },
     },
-  },
-});
+  });
+};

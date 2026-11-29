@@ -1,4 +1,9 @@
+import type { Config } from "../../config/env.js";
 import type { DB } from "../../prisma/db.js";
+import {
+  makeOauthCookieOptions,
+  makeRefreshCookieOptions,
+} from "./auth.constant.js";
 import { makeAuthClient } from "./auth.google.js";
 import { makeAuthHandler } from "./auth.handler.js";
 import { makeAuthMiddleware } from "./auth.middleware.js";
@@ -11,13 +16,15 @@ export const makeAuthModule = ({
   config,
 }: {
   db: DB;
-  config: {
-    GOOGLE_CLIENT_ID: string;
-    GOOGLE_CLIENT_SECRET: string;
-    BASE_API_URL: string;
-    JWT_SECRET: string;
-    FRONTEND_URL: string;
-  };
+  config: Pick<
+    Config,
+    | "GOOGLE_CLIENT_ID"
+    | "GOOGLE_CLIENT_SECRET"
+    | "BASE_API_URL"
+    | "JWT_SECRET"
+    | "FRONTEND_URL"
+    | "NODE_ENV"
+  >;
 }) => {
   const repository = makeAuthRepository(db);
   const authClient = makeAuthClient({
@@ -32,9 +39,13 @@ export const makeAuthModule = ({
     JWT_SECRET: config.JWT_SECRET,
   });
 
+  const oauthCookieOptions = makeOauthCookieOptions(config.NODE_ENV);
+  const refreshCookieOptions = makeRefreshCookieOptions(config.NODE_ENV);
   const handler = makeAuthHandler({
     service,
     FRONTEND_URL: config.FRONTEND_URL,
+    oauthCookieOptions,
+    refreshCookieOptions,
   });
 
   const middleware = makeAuthMiddleware({ JWT_SECRET: config.JWT_SECRET });
