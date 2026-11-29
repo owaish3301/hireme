@@ -26,16 +26,17 @@ function loadConfig() {
     })(),
     DSN: requireEnv("DATABASE_URL"),
     NODE_ENV: ((): "production" | "development" | "test" => {
-      const level =
-        process.env.NODE_ENV === "production"
-          ? "production"
-          : process.env.NODE_ENV === "development"
-            ? "development"
-            : "test";
-      if (level === "development") {
-        console.warn("Development environment");
+      const raw = process.env.NODE_ENV;
+      if (raw === "production" || raw === "test") {
+        return raw;
       }
-      return level;
+      if (raw !== "development") {
+        console.warn(
+          `unknown NODE_ENV "${raw ?? "unset"}", falling back to development`,
+        );
+      }
+      console.warn("Development environment");
+      return "development";
     })(),
     CORS_ORIGIN: (() => {
       if (process.env.NODE_ENV === "production" && !process.env.CORS_ORIGIN) {
