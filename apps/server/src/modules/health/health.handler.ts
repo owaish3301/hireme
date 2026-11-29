@@ -8,12 +8,9 @@ export const makeHealthHandler = (repository: HealthRepository) => {
     healthHandler: async (req: Request, res: Response) => {
       const result = await repository.healthCheck();
       if (!result.ok) {
-        // the client only sees a generic 500; the real cause goes to the logs
-        req.log.error(
-          { err: result.error },
-          "health check: database unreachable",
-        );
-        throw new ServerError("Internal server error.");
+        throw new ServerError("health check, database unreachable", {
+          cause: result.error,
+        });
       }
       return sendSuccess(
         res,

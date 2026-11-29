@@ -22,15 +22,15 @@ services:
     image: postgres:16-alpine
     container_name: hireme-db-test
     environment:
-      POSTGRES_USER: tracker
-      POSTGRES_PASSWORD: tracker_test_pw
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test123
       POSTGRES_DB: hireme_test
     ports:
       - "5433:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tracker -d hireme_test"]
+      test: ["CMD-SHELL", "pg_isready -U test -d hireme_test"]
       interval: 5s
       timeout: 5s
       retries: 10
