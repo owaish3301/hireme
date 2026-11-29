@@ -1,9 +1,10 @@
 import { config } from "./config/env.js";
-import { db } from "./prisma/db.js";
+import { makeDb } from "./prisma/db.js";
 import { makeApp } from "./app.js";
 import { makeLogger } from "./lib/logger.js";
 
 const logger = makeLogger(config.NODE_ENV);
+const db = makeDb(config.DSN);
 
 const app = makeApp({ db, config, logger });
 

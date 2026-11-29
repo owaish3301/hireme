@@ -11,8 +11,10 @@ export const makeLogger = (NODE_ENV: Config["NODE_ENV"]) => {
           ? "debug"
           : "silent",
 
+    // pretty output only in dev: pino-pretty runs in a worker thread, which
+    // tests don't need (they're silent anyway)
     transport:
-      NODE_ENV !== "production"
+      NODE_ENV === "development"
         ? {
             target: "pino-pretty",
             options: {

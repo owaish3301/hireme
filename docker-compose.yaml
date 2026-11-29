@@ -3,8 +3,8 @@ services:
     image: postgres:16-alpine
     container_name: hireme-db
     environment:
-      POSTGRES_USER: tracker
-      POSTGRES_PASSWORD: tracker_dev_pw
+      POSTGRES_USER: server
+      POSTGRES_PASSWORD: server123
       POSTGRES_DB: hireme
     ports:
       - "5432:5432"
@@ -12,6 +12,25 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tracker -d hireme"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # throwaway database for integration tests. kept apart from `db` so tests can
+  # wipe it freely; tmpfs keeps it in memory (fast, and empty on every restart)
+  db-test:
+    image: postgres:16-alpine
+    container_name: hireme-db-test
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: tracker_test_pw
+      POSTGRES_DB: hireme_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d hireme_test"]
       interval: 5s
       timeout: 5s
       retries: 10
