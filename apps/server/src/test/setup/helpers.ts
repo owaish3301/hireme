@@ -1,5 +1,5 @@
 import type { Config } from "../../config/env.js";
-import { makeApp } from "../../app.js";
+import { makeApp, makeExternal, type External } from "../../app.js";
 import { makeLogger } from "../../lib/logger.js";
 import { makeDb, type DB } from "../../prisma/db.js";
 import { TEST_DATABASE_URL } from "./testEnv.js";
@@ -20,14 +20,23 @@ export const makeTestConfig = (overrides: Partial<Config> = {}): Config => ({
 
 export const makeTestDb = (url: string = TEST_DATABASE_URL): DB => makeDb(url);
 
-// the real app, wired to the given db, with a silent logger
+// the real app, wired to the given db, with a silent logger.
+// `fakes` replaces only the external services you pass; the rest stay real
 export const makeTestApp = ({
   db,
   config = makeTestConfig(),
+  fakes = {},
 }: {
   db: DB;
   config?: Config;
-}) => makeApp({ db, config, logger: makeLogger("test") });
+  fakes?: Partial<External>;
+}) =>
+  makeApp({
+    db,
+    config,
+    logger: makeLogger("test"),
+    external: { ...makeExternal(config), ...fakes },
+  });
 
 // wipe all rows between tests so each one starts from an empty database.
 // add new tables here as the schema grows.

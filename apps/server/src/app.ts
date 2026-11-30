@@ -14,15 +14,29 @@ import { makeHealthModule } from "./modules/health/health.module.js";
 import { makeAuthModule } from "./modules/auth/auth.module.js";
 import type { DB } from "./prisma/db.js";
 import type { Logger } from "pino";
+import { makeAuthClient, type AuthClient } from "./modules/auth/auth.google.js";
+
+// third-party services the app talks to. tests swap these for fakes;
+// add a field here for each new integration (email, storage, ...)
+export type External = {
+  google: AuthClient;
+};
+
+// the real clients, built from config. the only place that knows how
+export const makeExternal = (config: Config): External => ({
+  google: makeAuthClient(config),
+});
 
 export const makeApp = ({
   db,
   config,
   logger,
+  external = makeExternal(config),
 }: {
   db: DB;
   config: Config;
   logger: Logger;
+  external?: External;
 }): Express => {
   const app = express();
   const pinoApiLoggerConfig = makeHttpLogger(logger);
@@ -35,7 +49,8 @@ export const makeApp = ({
 
   const apiRouter = Router();
   apiRouter.use("", makeHealthModule({ db }));
-  const auth = makeAuthModule({ db, config });
+
+  const auth = makeAuthModule({ db, config, authClient: external.google });
   apiRouter.use("/auth", auth.router);
 
   app.use("/api", apiRouter);

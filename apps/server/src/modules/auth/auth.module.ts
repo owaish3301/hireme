@@ -4,7 +4,7 @@ import {
   makeOauthCookieOptions,
   makeRefreshCookieOptions,
 } from "./auth.constant.js";
-import { makeAuthClient } from "./auth.google.js";
+import type { AuthClient } from "./auth.google.js";
 import { makeAuthHandler } from "./auth.handler.js";
 import { makeAuthMiddleware } from "./auth.middleware.js";
 import { makeAuthRepository } from "./auth.repository.js";
@@ -14,6 +14,7 @@ import { makeAuthService } from "./auth.service.js";
 export const makeAuthModule = ({
   db,
   config,
+  authClient,
 }: {
   db: DB;
   config: Pick<
@@ -25,13 +26,10 @@ export const makeAuthModule = ({
     | "FRONTEND_URL"
     | "NODE_ENV"
   >;
+  authClient: AuthClient;
 }) => {
   const repository = makeAuthRepository(db);
-  const authClient = makeAuthClient({
-    GOOGLE_CLIENT_ID: config.GOOGLE_CLIENT_ID,
-    GOOGLE_CLIENT_SECRET: config.GOOGLE_CLIENT_SECRET,
-    BASE_API_URL: config.BASE_API_URL,
-  });
+
   const service = makeAuthService({
     repository,
     googleAuthClient: authClient.googleAuthClient,

@@ -11,8 +11,8 @@ describe("when db is up", () => {
     db = makeTestDb();
   });
 
-  afterAll(() => {
-    db.close();
+  afterAll(async () => {
+    await db.close();
   });
 
   it("returns 200", async () => {
@@ -28,8 +28,8 @@ describe("when db is down", () => {
     db = makeTestDb(UNREACHABLE_DATABASE_URL);
   });
 
-  afterAll(() => {
-    db.close();
+  afterAll(async () => {
+    await db.close();
   });
 
   it("returns 500", async () => {
