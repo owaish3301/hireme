@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { TokenPayload } from "google-auth-library";
 import {
   type AuthRepository,
@@ -206,5 +199,67 @@ describe("rotate session", () => {
       userId: user.id,
     }).all();
     expect(sessions).toHaveLength(2);
+  });
+
+  it("should rotate session", async () => {
+    const user = await repository.createNewUser(userPayload);
+    await repository.createNewSession({
+      userId: user.id,
+      refreshTokenHash: "abcd",
+    });
+
+    const userId = await repository.rotateSession({
+      refreshTokenHash: "abcd",
+      newRefreshTokenHash: "efgh",
+    });
+    expect(userId).toBe(user.id);
+    const oldSession = await db.orm.public.Session.where({
+      refreshTokenHash: "abcd",
+    }).first();
+    const newSession = await db.orm.public.Session.where({
+      refreshTokenHash: "efgh",
+    }).first();
+    expect(oldSession?.revokedAt).not.toBeNull();
+    expect(oldSession?.familyId).toBe(newSession?.familyId);
+    expect(oldSession?.replacedById).toBe(newSession?.id);
+  });
+
+  it("rejects expired session to rotate session", async () => {
+    const user = await repository.createNewUser(userPayload);
+    await repository.createNewSession({
+      userId: user.id,
+      refreshTokenHash: "abcd",
+    });
+
+    // updating the session's expiry to 10ms in the past
+    await db.orm.public.Session.where({ refreshTokenHash: "abcd" }).update({
+      expiresAt: new Date(Date.now() - 10),
+    });
+
+    await expect(
+      repository.rotateSession({
+        refreshTokenHash: "abcd",
+        newRefreshTokenHash: "efgh",
+      }),
+    ).rejects.toThrow(UnauthenticatedError);
+  });
+
+  it("rejects rotation for revoked session", async () => {
+    const user = await repository.createNewUser(userPayload);
+    await repository.createNewSession({
+      userId: user.id,
+      refreshTokenHash: "abcd",
+    });
+
+    await db.orm.public.Session.where({ refreshTokenHash: "abcd" }).update({
+      revokedAt: new Date(Date.now()),
+    });
+
+    await expect(
+      repository.rotateSession({
+        refreshTokenHash: "abcd",
+        newRefreshTokenHash: "efgh",
+      }),
+    ).rejects.toThrow(UnauthenticatedError);
   });
 });
