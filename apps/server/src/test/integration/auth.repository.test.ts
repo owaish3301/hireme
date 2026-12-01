@@ -70,6 +70,23 @@ describe("create new user", () => {
       repository.createNewUser({ ...userPayload, email: undefined }),
     ).rejects.toThrow(AuthError);
   });
+
+  it("should reject user with no name", async () => {
+    await expect(
+      repository.createNewUser({ ...userPayload, name: undefined }),
+    ).rejects.toThrow(AuthError);
+  });
+
+  it("should update email and avatar on later login", async () => {
+    await repository.createNewUser(userPayload);
+    const updated = await repository.createNewUser({
+      ...userPayload,
+      email: "new@example.com",
+      picture: "https://example.com/a.png",
+    });
+    expect(updated.email).toBe("new@example.com");
+    expect(updated.avatarUrl).toBe("https://example.com/a.png");
+  });
 });
 
 describe("create sessions", () => {
@@ -141,7 +158,20 @@ describe("rotate session", () => {
     const currentSession = await db.orm.public.Session.first({
       refreshTokenHash: "def",
     });
+    expect(currentSession).not.toBeNull();
     expect(currentSession!.revokedAt).toBeNull();
+
+    // the old session is still the same rotated row
+    const oldSession = await db.orm.public.Session.first({
+      refreshTokenHash: "abc",
+    });
+    expect(oldSession!.replacedById).toBe(currentSession!.id);
+
+    // no session was created for the rejected request
+    const rejected = await db.orm.public.Session.first({
+      refreshTokenHash: "ghi",
+    });
+    expect(rejected).toBeNull();
   });
 
   it("should revoke the session family for a duplicate refresh after the grace period", async () => {
@@ -171,9 +201,14 @@ describe("rotate session", () => {
       refreshTokenHash: "def",
     });
     expect(newSession!.revokedAt).not.toBeNull();
+
+    const rejected = await db.orm.public.Session.first({
+      refreshTokenHash: "ghi",
+    });
+    expect(rejected).toBeNull();
   });
 
-  it("lets only 1 of 2 simultaneous refreshes win", async () => {
+  it("concurrent refreshes of one token produce exactly one new session", async () => {
     const user = await repository.createNewUser(userPayload);
     await repository.createNewSession({
       userId: user.id,
@@ -219,9 +254,43 @@ describe("rotate session", () => {
     const newSession = await db.orm.public.Session.where({
       refreshTokenHash: "efgh",
     }).first();
-    expect(oldSession?.revokedAt).not.toBeNull();
-    expect(oldSession?.familyId).toBe(newSession?.familyId);
-    expect(oldSession?.replacedById).toBe(newSession?.id);
+    expect(oldSession).not.toBeNull();
+    expect(newSession).not.toBeNull();
+    expect(oldSession!.revokedAt).not.toBeNull();
+    expect(oldSession!.familyId).toBe(newSession!.familyId);
+    expect(oldSession!.replacedById).toBe(newSession!.id);
+    expect(newSession!.userId).toBe(user.id);
+    expect(newSession!.revokedAt).toBeNull();
+    expect(newSession!.replacedById).toBeNull();
+  });
+
+  it("revokes the family when an expired, already-rotated token is reused", async () => {
+    const user = await repository.createNewUser(userPayload);
+    await repository.createNewSession({
+      userId: user.id,
+      refreshTokenHash: "abc",
+    });
+    await repository.rotateSession({
+      refreshTokenHash: "abc",
+      newRefreshTokenHash: "def",
+    });
+
+    await db.orm.public.Session.where({ refreshTokenHash: "abc" }).update({
+      revokedAt: new Date(Date.now() - REFRESH_REUSE_GRACE_MS - 1_000),
+      expiresAt: new Date(Date.now() - 10),
+    });
+
+    await expect(
+      repository.rotateSession({
+        refreshTokenHash: "abc",
+        newRefreshTokenHash: "ghi",
+      }),
+    ).rejects.toThrow(UnauthenticatedError);
+
+    const current = await db.orm.public.Session.first({
+      refreshTokenHash: "def",
+    });
+    expect(current!.revokedAt).not.toBeNull();
   });
 
   it("rejects expired session to rotate session", async () => {
@@ -251,6 +320,17 @@ describe("rotate session", () => {
       refreshTokenHash: "abcd",
     });
 
+    const session = await db.orm.public.Session.first({
+      refreshTokenHash: "abcd",
+    });
+    // another live session in the same family
+    await db.orm.public.Session.create({
+      userId: user.id,
+      refreshTokenHash: "sibling",
+      familyId: session!.familyId,
+      expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+    });
+
     await db.orm.public.Session.where({ refreshTokenHash: "abcd" }).update({
       revokedAt: new Date(Date.now()),
     });
@@ -261,5 +341,58 @@ describe("rotate session", () => {
         newRefreshTokenHash: "efgh",
       }),
     ).rejects.toThrow(UnauthenticatedError);
+
+    // reuse of a revoked token is treated as theft: the family is revoked
+    const sibling = await db.orm.public.Session.first({
+      refreshTokenHash: "sibling",
+    });
+    expect(sibling!.revokedAt).not.toBeNull();
+
+    const created = await db.orm.public.Session.first({
+      refreshTokenHash: "efgh",
+    });
+    expect(created).toBeNull();
+  });
+});
+
+describe("get me", () => {
+  it("returns the user's profile", async () => {
+    const user = await repository.createNewUser(userPayload);
+    const me = await repository.getMe(user.id);
+    expect(me).toMatchObject({
+      id: user.id,
+      email: userPayload.email,
+      name: userPayload.name,
+      isOnboarded: false,
+    });
+  });
+
+  it("returns nothing for an unknown user", async () => {
+    const me = await repository.getMe("00000000-0000-0000-0000-000000000000");
+    expect(me).toBeFalsy();
+  });
+});
+
+describe("revoke sessions", () => {
+  it("revokes every live session in the token's family only", async () => {
+    const user = await repository.createNewUser(userPayload);
+    await repository.createNewSession({ userId: user.id, refreshTokenHash: "abc" });
+    await repository.rotateSession({
+      refreshTokenHash: "abc",
+      newRefreshTokenHash: "def",
+    });
+    // a separate login (different family) must survive
+    await repository.createNewSession({ userId: user.id, refreshTokenHash: "other" });
+
+    await repository.revokeSessions("def");
+
+    const def = await db.orm.public.Session.first({ refreshTokenHash: "def" });
+    const other = await db.orm.public.Session.first({ refreshTokenHash: "other" });
+    expect(def!.revokedAt).not.toBeNull();
+    expect(other!.revokedAt).toBeNull();
+  });
+
+  it("does nothing for an unknown token", async () => {
+    await expect(repository.revokeSessions("nope")).resolves.toBeUndefined();
   });
 });
