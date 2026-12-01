@@ -46,6 +46,13 @@ export const makeAuthHandler = ({
     handleGoogleCallback: async (req: Request, res: Response) => {
       const { code, state } = req.query;
 
+      const stateCookie: unknown = req.cookies?.[OAUTH_COOKIES.state];
+      const nonce: unknown = req.cookies?.[OAUTH_COOKIES.nonce];
+      const codeVerifier: unknown = req.cookies?.[OAUTH_COOKIES.codeVerifier];
+      // one-time use: clear all of them whatever happens next, including
+      // when google redirects back without a code (e.g. user cancelled)
+      clearOAuthCookies(res, oauthCookieOptions);
+
       if (
         typeof code !== "string" ||
         !code ||
@@ -55,11 +62,6 @@ export const makeAuthHandler = ({
         return res.redirect(`${FRONTEND_URL}/login?error=login_failed`);
       }
 
-      const stateCookie: unknown = req.cookies?.[OAUTH_COOKIES.state];
-      const nonce: unknown = req.cookies?.[OAUTH_COOKIES.nonce];
-      const codeVerifier: unknown = req.cookies?.[OAUTH_COOKIES.codeVerifier];
-      // one-time use: clear all of them whatever happens next
-      clearOAuthCookies(res, oauthCookieOptions);
       if (
         typeof stateCookie !== "string" ||
         !stateCookie ||

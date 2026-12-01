@@ -264,7 +264,10 @@ describe("rotate session", () => {
     expect(newSession!.replacedById).toBeNull();
   });
 
-  it("revokes the family when an expired, already-rotated token is reused", async () => {
+  // pins check order: reuse detection runs before the expiry check, so an
+  // expired token is still treated as theft rather than a plain rejection.
+  // the expiry branch itself is covered by "rejects expired session to rotate session".
+  it("treats reuse of a rotated token as theft even after it has expired", async () => {
     const user = await repository.createNewUser(userPayload);
     await repository.createNewSession({
       userId: user.id,

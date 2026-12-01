@@ -54,8 +54,8 @@ Before redirecting, it sets three short-lived cookies (10 minutes, only sent to 
 Google sends the user back here with `code` and `state`.
 
 What happens:
-1. Check `code` and `state` exist, and that `state` matches the cookie.
-2. Delete the three OAuth cookies (they are one-time use, whatever happens).
+1. Read the three OAuth cookies, then delete them straight away (they are one-time use, so this happens on every path, including when Google redirects back with no `code` because the user cancelled).
+2. Check `code` and `state` exist in the query, that all three cookie values were present, and that `state` matches the cookie.
 3. Swap the code with Google for tokens (using the code verifier).
 4. Verify Google's ID token, check the nonce matches, and check the email is verified.
 5. Create the user, or update their name/email/picture if they already exist (matched by Google id).
