@@ -1,14 +1,15 @@
 // use prisma-8
 model User {
-  id          String    @id @onCreate(uuid())
-  name        String
-  email       String
-  avatarUrl   String?
-  googleSub   String    @unique
-  isOnboarded Boolean   @default(false)
-  createdAt   DateTime  @onCreate(now())
-  updatedAt   DateTime  @onUpdate(now()) @onCreate(now())
-  sessions    Session[]
+  id           String        @id @onCreate(uuid())
+  name         String
+  email        String
+  avatarUrl    String?
+  googleSub    String        @unique
+  isOnboarded  Boolean       @default(false)
+  createdAt    DateTime      @onCreate(now())
+  updatedAt    DateTime      @onUpdate(now()) @onCreate(now())
+  sessions     Session[]
+  applications Application[]
 }
 
 model Session {
@@ -26,4 +27,85 @@ model Session {
 
   @@index([userId])
   @@index([familyId])
+}
+
+model Application {
+  id             String                @id @onCreate(uuid())
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobDescription String?
+  company        String
+  role           String
+  jobUrl         String?
+  location       String?
+  workMode       WorkMode              @default(UNKNOWN)
+  salaryMin      Int?
+  salaryMax      Int?
+  salaryUnit     ApplicationSalaryUnit @default(YEARLY)
+  resume         String?
+  deadline       DateTime?
+  status         ApplicationStatus     @default(WISHLIST)
+  source         ApplicationSource     @default(MANUAL)
+  isArchived     Boolean               @default(false)
+  createdAt      DateTime              @onCreate(now())
+  updatedAt      DateTime              @onUpdate(now()) @onCreate(now())
+  events         ApplicationEvent[]
+  notes          ApplicationNote[]
+
+  @@index([userId, status])
+}
+
+enum ApplicationSalaryUnit {
+  YEARLY
+  MONTHLY
+}
+
+enum ApplicationSource {
+  MANUAL
+  EMAIL
+}
+
+enum ApplicationStatus {
+  WISHLIST
+  APPLIED
+  OA
+  INTERVIEW
+  OFFER
+  REJECTED
+  GHOSTED
+}
+
+enum WorkMode {
+  REMOTE
+  ONSITE
+  HYBRID
+  UNKNOWN
+}
+
+model ApplicationEvent {
+  id            String               @id @onCreate(uuid())
+  applicationId String
+  application   Application          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          ApplicationEventType
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus?
+  createdAt     DateTime             @onCreate(now())
+
+  @@index([applicationId, createdAt])
+}
+
+enum ApplicationEventType {
+  CREATED
+  STATUS_CHANGED
+}
+
+model ApplicationNote {
+  id            String      @id @onCreate(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  text          String
+  createdAt     DateTime    @onCreate(now())
+  updatedAt     DateTime    @onUpdate(now()) @onCreate(now())
+
+  @@index([applicationId])
 }
