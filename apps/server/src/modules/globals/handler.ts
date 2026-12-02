@@ -35,6 +35,7 @@ export function GlobalErrorHandler(
     req.log.warn({ err }, "client error");
     return sendError(res, err.message, err.statusCode, {
       code: err.code ?? errors.BAD_REQUEST,
+      ...(err.details !== undefined && { details: err.details }),
     });
   }
 

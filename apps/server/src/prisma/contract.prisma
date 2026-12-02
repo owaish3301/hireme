@@ -41,7 +41,7 @@ model Application {
   workMode       WorkMode              @default(UNKNOWN)
   salaryMin      Int?
   salaryMax      Int?
-  salaryUnit     ApplicationSalaryUnit @default(YEARLY)
+  salaryUnit     ApplicationSalaryUnit? @default(YEARLY)
   resume         String?
   deadline       DateTime?
   status         ApplicationStatus     @default(WISHLIST)

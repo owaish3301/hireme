@@ -5,7 +5,7 @@ import type { HealthRepository } from "./health.repository.js";
 
 export const makeHealthHandler = (repository: HealthRepository) => {
   return {
-    healthHandler: async (req: Request, res: Response) => {
+    healthHandler: async (_req: Request, res: Response) => {
       const result = await repository.healthCheck();
       if (!result.ok) {
         throw new ServerError("health check, database unreachable", {

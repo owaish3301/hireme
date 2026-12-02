@@ -15,6 +15,7 @@ import { makeAuthModule } from "./modules/auth/auth.module.js";
 import type { DB } from "./prisma/db.js";
 import type { Logger } from "pino";
 import { makeAuthClient, type AuthClient } from "./modules/auth/auth.google.js";
+import { makeApplicationModule } from "./modules/application/application.module.js";
 
 // third-party services the app talks to. tests swap these for fakes;
 // add a field here for each new integration (email, storage, ...)
@@ -48,10 +49,17 @@ export const makeApp = ({
   app.use(cookieParser());
 
   const apiRouter = Router();
-  apiRouter.use("", makeHealthModule({ db }));
+  const health = makeHealthModule({ db });
+  apiRouter.use("", health);
 
   const auth = makeAuthModule({ db, config, authClient: external.google });
   apiRouter.use("/auth", auth.router);
+
+  const application = makeApplicationModule({
+    db,
+    authMiddleware: auth.middleware,
+  });
+  apiRouter.use("/applications", application);
 
   app.use("/api", apiRouter);
 
