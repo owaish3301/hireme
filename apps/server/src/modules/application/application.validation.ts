@@ -11,7 +11,7 @@ export const applicationSchema = z
     salaryMin: z.int().nonnegative().optional(),
     salaryMax: z.int().nonnegative().optional(),
     salaryUnit: z.enum(["YEARLY", "MONTHLY"]).optional(),
-    resume: z.string().optional(),
+    resume: z.url().optional(),
     deadline: z.iso
       .datetime()
       .transform((s) => new Date(s))
@@ -32,7 +32,7 @@ export const applicationSchema = z
     (d) =>
       d.salaryMin == null || d.salaryMax == null || d.salaryMin <= d.salaryMax,
     {
-      message: "invalid salary range, minimum must be greater than maximum",
+      message: "invalid salary range, minimum must not exceed maximum",
       path: ["salaryMax"],
     },
   );

@@ -217,7 +217,7 @@
                 }
               },
               "salaryUnit": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -970,11 +970,7 @@
                 "salaryUnit": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": "YEARLY"
-                  },
-                  "nullable": false,
+                  "nullable": true,
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "ApplicationSalaryUnit",
@@ -1531,7 +1527,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6aa3c319065a6da0188ea88b4ef6f52491607401b60a4770e875b3790c064b27"
+    "storageHash": "755ccabf1df9af088dd06c1bf0a9c9ac763a338e8179fd678121ce88a896a4dc"
   },
   "execution": {
     "executionHash": "a791ab3e9668e438e4587780218adfc3988cccdab835ea1fc9ec8884273f1cef",
