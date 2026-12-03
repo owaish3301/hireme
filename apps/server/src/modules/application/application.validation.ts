@@ -38,3 +38,35 @@ export const applicationSchema = z
   );
 
 export type ApplicationData = z.infer<typeof applicationSchema>;
+
+export const applicationQuery = z.object({
+  page: z.coerce.number().int().nonnegative().default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  search: z.string().trim().optional(),
+  workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]).optional(),
+  deadlineBefore: z.iso
+    .datetime()
+    .transform((s) => new Date(s))
+    .optional(),
+  deadlineAfter: z.iso
+    .datetime()
+    .transform((s) => new Date(s))
+    .optional(),
+  status: z
+    .enum([
+      "WISHLIST",
+      "APPLIED",
+      "OA",
+      "INTERVIEW",
+      "OFFER",
+      "REJECTED",
+      "GHOSTED",
+    ])
+    .optional(),
+  isArchived: z.stringbool().default(false),
+  orderBy: z
+    .enum(["createdAt", "updatedAt", "deadline", "salaryMax", "company"])
+    .default("createdAt"),
+  sort: z.enum(["asc", "desc"]).default("desc"),
+});
+export type ApplicationQuery = z.infer<typeof applicationQuery>;

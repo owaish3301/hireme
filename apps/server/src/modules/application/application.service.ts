@@ -1,5 +1,8 @@
 import type { ApplicationRepository } from "./application.repository.js";
-import type { ApplicationData } from "./application.validation.js";
+import type {
+  ApplicationData,
+  ApplicationQuery,
+} from "./application.validation.js";
 
 export const makeApplicationService = (repository: ApplicationRepository) => {
   return {
@@ -15,6 +18,21 @@ export const makeApplicationService = (repository: ApplicationRepository) => {
         applicationData: data,
       });
       return application;
+    },
+
+    getApplications: async ({
+      userId,
+      applicationQuery,
+    }: {
+      userId: string;
+      applicationQuery: ApplicationQuery;
+    }) => {
+      const applications = await repository.getApplications({
+        userId,
+        applicationQuery,
+      });
+
+      return applications;
     },
   };
 };

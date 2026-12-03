@@ -1,5 +1,8 @@
 import type { DB } from "../../prisma/db.js";
-import type { ApplicationData } from "./application.validation.js";
+import type {
+  ApplicationData,
+  ApplicationQuery,
+} from "./application.validation.js";
 
 export const makeApplicationRepository = (db: DB) => {
   return {
@@ -41,6 +44,65 @@ export const makeApplicationRepository = (db: DB) => {
         });
         return application;
       });
+    },
+
+    getApplications: async ({
+      userId,
+      applicationQuery,
+    }: {
+      userId: string;
+      applicationQuery: ApplicationQuery;
+    }) => {
+      let query = db.orm.public.Application.where({
+        userId,
+        isArchived: applicationQuery.isArchived,
+        workMode: applicationQuery.workMode,
+        status: applicationQuery.status,
+      });
+      const { orderBy, sort, page, limit, deadlineBefore, deadlineAfter } =
+        applicationQuery;
+      if (deadlineAfter) {
+        query = query.where((u) => u.deadline.gte(deadlineAfter));
+      }
+      if (deadlineBefore) {
+        query = query.where((u) => u.deadline.lte(deadlineBefore));
+      }
+
+      const countPromise = query.aggregate((agg) => ({ total: agg.count() }));
+
+      const ordered = query.orderBy([
+        (u) => u[orderBy][sort]({ nulls: "last" }),
+        (u) => u.id[sort](),
+      ]);
+
+      const rowsPromise = ordered
+        .limit(limit)
+        .offset((page - 1) * limit)
+        .select(
+          "id",
+          "userId",
+          "company",
+          "role",
+          "jobUrl",
+          "location",
+          "workMode",
+          "salaryMin",
+          "salaryMax",
+          "salaryUnit",
+          "resume",
+          "deadline",
+          "status",
+          "isArchived",
+          "updatedAt",
+          "createdAt",
+        )
+        .all();
+
+      const [applications, { total }] = await Promise.all([
+        rowsPromise,
+        countPromise,
+      ]);
+      return { applications, total };
     },
   };
 };

@@ -15,6 +15,11 @@ export const makeApplicationRoute = ({
     authMiddleware.requireAuth,
     handler.createApplication,
   );
+  applicationRouter.get(
+    "/",
+    authMiddleware.requireAuth,
+    handler.getApplications,
+  );
   return applicationRouter;
 };
 
