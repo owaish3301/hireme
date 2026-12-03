@@ -39,34 +39,51 @@ export const applicationSchema = z
 
 export type ApplicationData = z.infer<typeof applicationSchema>;
 
-export const applicationQuery = z.object({
-  page: z.coerce.number().int().nonnegative().default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
-  search: z.string().trim().optional(),
-  workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]).optional(),
-  deadlineBefore: z.iso
-    .datetime()
-    .transform((s) => new Date(s))
-    .optional(),
-  deadlineAfter: z.iso
-    .datetime()
-    .transform((s) => new Date(s))
-    .optional(),
-  status: z
-    .enum([
-      "WISHLIST",
-      "APPLIED",
-      "OA",
-      "INTERVIEW",
-      "OFFER",
-      "REJECTED",
-      "GHOSTED",
-    ])
-    .optional(),
-  isArchived: z.stringbool().default(false),
-  orderBy: z
-    .enum(["createdAt", "updatedAt", "deadline", "salaryMax", "company"])
-    .default("createdAt"),
-  sort: z.enum(["asc", "desc"]).default("desc"),
-});
+export const applicationQuery = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
+    search: z
+      .string()
+      .trim()
+      .transform((s) => s || undefined)
+      .optional(),
+    workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]).optional(),
+    // plain dates (YYYY-MM-DD), UTC. deadlineBefore is inclusive: the repository
+    // filters deadline < start of the next day.
+    deadlineBefore: z.iso
+      .date()
+      .transform((s) => new Date(`${s}T00:00:00Z`))
+      .optional(),
+    deadlineAfter: z.iso
+      .date()
+      .transform((s) => new Date(`${s}T00:00:00Z`))
+      .optional(),
+    status: z
+      .enum([
+        "WISHLIST",
+        "APPLIED",
+        "OA",
+        "INTERVIEW",
+        "OFFER",
+        "REJECTED",
+        "GHOSTED",
+      ])
+      .optional(),
+    isArchived: z.stringbool().default(false),
+    orderBy: z
+      .enum(["createdAt", "updatedAt", "deadline", "salaryMax", "company"])
+      .default("createdAt"),
+    sort: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .refine(
+    (q) =>
+      !q.deadlineAfter ||
+      !q.deadlineBefore ||
+      q.deadlineAfter <= q.deadlineBefore,
+    {
+      message: "deadlineBefore must be on or after deadlineAfter",
+      path: ["deadlineBefore"],
+    },
+  );
 export type ApplicationQuery = z.infer<typeof applicationQuery>;

@@ -59,13 +59,32 @@ export const makeApplicationRepository = (db: DB) => {
         workMode: applicationQuery.workMode,
         status: applicationQuery.status,
       });
-      const { orderBy, sort, page, limit, deadlineBefore, deadlineAfter } =
-        applicationQuery;
+      const {
+        orderBy,
+        sort,
+        page,
+        limit,
+        deadlineBefore,
+        deadlineAfter,
+        search,
+      } = applicationQuery;
+
       if (deadlineAfter) {
         query = query.where((u) => u.deadline.gte(deadlineAfter));
       }
       if (deadlineBefore) {
-        query = query.where((u) => u.deadline.lte(deadlineBefore));
+        const endOfDay = new Date(
+          deadlineBefore.getTime() + 24 * 60 * 60 * 1000,
+        );
+        query = query.where((u) => u.deadline.lt(endOfDay));
+      }
+
+      if (search) {
+        // escape LIKE wildcards so "50%" or "c_o" match literally
+        const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+        query = query.where((u, { fns }) =>
+          fns.or(u.company.ilike(pattern), u.role.ilike(pattern)),
+        );
       }
 
       const countPromise = query.aggregate((agg) => ({ total: agg.count() }));
