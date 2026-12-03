@@ -1,3 +1,4 @@
+import { NotFoundError } from "../../error/client.error.js";
 import type { ApplicationRepository } from "./application.repository.js";
 import type {
   ApplicationData,
@@ -33,6 +34,23 @@ export const makeApplicationService = (repository: ApplicationRepository) => {
       });
 
       return applications;
+    },
+
+    getAnApplication: async ({
+      userId,
+      applicationId,
+    }: {
+      userId: string;
+      applicationId: string;
+    }) => {
+      const application = await repository.getAnApplication({
+        userId,
+        applicationId,
+      });
+      if (!application) {
+        throw new NotFoundError("no application found with the given id");
+      }
+      return application;
     },
   };
 };

@@ -123,6 +123,41 @@ export const makeApplicationRepository = (db: DB) => {
       ]);
       return { applications, total };
     },
+
+    getAnApplication: async ({
+      userId,
+      applicationId,
+    }: {
+      userId: string;
+      applicationId: string;
+    }) => {
+      const application = await db.orm.public.Application.select(
+        "id",
+        "userId",
+        "jobDescription",
+        "company",
+        "role",
+        "jobUrl",
+        "location",
+        "workMode",
+        "salaryMin",
+        "salaryMax",
+        "salaryUnit",
+        "resume",
+        "deadline",
+        "status",
+        "isArchived",
+        "updatedAt",
+        "createdAt",
+      )
+        .where({
+          userId,
+          id: applicationId,
+        })
+        .first();
+
+      return application;
+    },
   };
 };
 

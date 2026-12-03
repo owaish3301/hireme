@@ -10,16 +10,28 @@ export const makeApplicationRoute = ({
   authMiddleware: AuthMiddleware;
 }): Router => {
   const applicationRouter = Router();
+
+  //create an application
   applicationRouter.post(
     "/",
     authMiddleware.requireAuth,
     handler.createApplication,
   );
+
+  // get applications
   applicationRouter.get(
     "/",
     authMiddleware.requireAuth,
     handler.getApplications,
   );
+
+  // get one application by id
+  applicationRouter.get(
+    "/:id",
+    authMiddleware.requireAuth,
+    handler.getAnApplication,
+  );
+
   return applicationRouter;
 };
 

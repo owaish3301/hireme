@@ -87,3 +87,6 @@ export const applicationQuery = z
     },
   );
 export type ApplicationQuery = z.infer<typeof applicationQuery>;
+
+export const applicationIdParam = z.object({ id: z.uuid() });
+export type ApplicationIdParam = z.infer<typeof applicationIdParam>;

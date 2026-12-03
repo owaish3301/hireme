@@ -4,6 +4,7 @@ import { sendSuccess } from "../../utils/response.js";
 import type { ApplicationService } from "./application.service.js";
 import type { Request, Response } from "express";
 import {
+  applicationIdParam,
   applicationQuery,
   applicationSchema,
 } from "./application.validation.js";
@@ -56,6 +57,24 @@ export const makeApplicationHandler = (service: ApplicationService) => {
         total,
         totalPages: Math.ceil(total / limit),
       });
+    },
+
+    getAnApplication: async (req: Request, res: Response) => {
+      const { userId } = req;
+
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const result = applicationIdParam.safeParse(req.params);
+      if (!result.success) {
+        throw ValidationError.fromZod(result.error);
+      }
+      const application = await service.getAnApplication({
+        userId,
+        applicationId: result.data.id,
+      });
+      return sendSuccess(res, { application });
     },
   };
 };
