@@ -16,5 +16,11 @@ export const makeAuthRoute = ({
   authRouter.post("/refresh", handler.handleRefreshToken);
   authRouter.get("/me", middleware.requireAuth, handler.handleGetMe);
   authRouter.post("/logout", handler.handleLogout);
+  authRouter.post(
+    "/me/onboarding",
+    middleware.requireAuth,
+    handler.handleCompleteOnboarding,
+  );
+  authRouter.delete("/me", middleware.requireAuth, handler.handleDeleteAccount);
   return authRouter;
 };

@@ -56,8 +56,8 @@ export const applicationUpdateSchema = applicationBase
     resume: z.url().nullable(),
     deadline: deadline.nullable(),
     workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]),
-    status: applicationStatus,
   })
+  .omit({ status: true }) // status has its own route: PATCH /:id/status
   .partial()
   .refine((d) => Object.keys(d).length > 0, {
     message: "at least one field must be provided",
@@ -65,7 +65,6 @@ export const applicationUpdateSchema = applicationBase
   .refine(isValidSalaryRange, salaryRangeError);
 
 export type ApplicationUpdateData = z.infer<typeof applicationUpdateSchema>;
-
 
 export const applicationQuerySchema = z
   .object({
@@ -118,3 +117,10 @@ export type ApplicationQuery = z.infer<typeof applicationQuerySchema>;
 
 export const applicationIdSchema = z.object({ id: z.uuid() });
 export type ApplicationId = z.infer<typeof applicationIdSchema>;
+
+export const applicationStatusSchema = z.object({ status: applicationStatus });
+export type ApplicationStatus = z.infer<
+  typeof applicationStatusSchema
+>["status"];
+
+export const applicationArchiveSchema = z.object({ isArchived: z.boolean() });

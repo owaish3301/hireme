@@ -4,7 +4,9 @@ import { sendSuccess } from "../../utils/response.js";
 import type { ApplicationService } from "./application.service.js";
 import type { Request, Response } from "express";
 import {
+  applicationArchiveSchema,
   applicationIdSchema,
+  applicationStatusSchema,
   applicationQuerySchema,
   applicationSchema,
   applicationUpdateSchema,
@@ -93,9 +95,7 @@ export const makeApplicationHandler = (service: ApplicationService) => {
         throw ValidationError.fromZod(applicationIdParsed.error);
       }
 
-      const applicationDataParsed = applicationUpdateSchema.safeParse(
-        req.body,
-      );
+      const applicationDataParsed = applicationUpdateSchema.safeParse(req.body);
       if (!applicationDataParsed.success) {
         throw ValidationError.fromZod(applicationDataParsed.error);
       }
@@ -112,6 +112,121 @@ export const makeApplicationHandler = (service: ApplicationService) => {
         "application updated successfully",
         200,
       );
+    },
+
+    updateStatus: async (req: Request, res: Response) => {
+      const { userId } = req;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const applicationIdParsed = applicationIdSchema.safeParse(req.params);
+      if (!applicationIdParsed.success) {
+        throw ValidationError.fromZod(applicationIdParsed.error);
+      }
+
+      const statusParsed = applicationStatusSchema.safeParse(req.body);
+      if (!statusParsed.success) {
+        throw ValidationError.fromZod(statusParsed.error);
+      }
+
+      const application = await service.updateStatus({
+        userId,
+        applicationId: applicationIdParsed.data.id,
+        status: statusParsed.data.status,
+      });
+
+      return sendSuccess(
+        res,
+        { application },
+        "application status updated successfully",
+        200,
+      );
+    },
+
+    setArchived: async (req: Request, res: Response) => {
+      const { userId } = req;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const applicationIdParsed = applicationIdSchema.safeParse(req.params);
+      if (!applicationIdParsed.success) {
+        throw ValidationError.fromZod(applicationIdParsed.error);
+      }
+
+      const archiveParsed = applicationArchiveSchema.safeParse(req.body);
+      if (!archiveParsed.success) {
+        throw ValidationError.fromZod(archiveParsed.error);
+      }
+
+      const application = await service.setArchived({
+        userId,
+        applicationId: applicationIdParsed.data.id,
+        isArchived: archiveParsed.data.isArchived,
+      });
+
+      return sendSuccess(
+        res,
+        { application },
+        archiveParsed.data.isArchived
+          ? "application archived successfully"
+          : "application unarchived successfully",
+        200,
+      );
+    },
+
+    deleteAnApplication: async (req: Request, res: Response) => {
+      const { userId } = req;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const applicationIdParsed = applicationIdSchema.safeParse(req.params);
+      if (!applicationIdParsed.success) {
+        throw ValidationError.fromZod(applicationIdParsed.error);
+      }
+
+      const deleted = await service.deleteAnApplication({
+        userId,
+        applicationId: applicationIdParsed.data.id,
+      });
+
+      return sendSuccess(
+        res,
+        { id: deleted.id },
+        "application deleted successfully",
+        200,
+      );
+    },
+
+    getEvents: async (req: Request, res: Response) => {
+      const { userId } = req;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const applicationIdParsed = applicationIdSchema.safeParse(req.params);
+      if (!applicationIdParsed.success) {
+        throw ValidationError.fromZod(applicationIdParsed.error);
+      }
+
+      const events = await service.getEvents({
+        userId,
+        applicationId: applicationIdParsed.data.id,
+      });
+
+      return sendSuccess(res, { events }, "events fetched", 200);
+    },
+
+    getStats: async (req: Request, res: Response) => {
+      const { userId } = req;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const stats = await service.getStats({ userId });
+      return sendSuccess(res, { stats }, "stats fetched", 200);
     },
   };
 };

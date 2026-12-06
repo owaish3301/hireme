@@ -5,6 +5,7 @@ import {
   salaryRangeError,
   type ApplicationData,
   type ApplicationQuery,
+  type ApplicationStatus,
   type ApplicationUpdateData,
 } from "./application.validation.js";
 
@@ -96,6 +97,79 @@ export const makeApplicationService = (repository: ApplicationRepository) => {
         throw new NotFoundError("no application found with the given id");
       }
       return application;
+    },
+
+    updateStatus: async (args: {
+      userId: string;
+      applicationId: string;
+      status: ApplicationStatus;
+    }) => {
+      const application = await repository.updateStatus(args);
+      if (!application) {
+        throw new NotFoundError("no application found with the given id");
+      }
+      return application;
+    },
+
+    setArchived: async (args: {
+      userId: string;
+      applicationId: string;
+      isArchived: boolean;
+    }) => {
+      const application = await repository.setArchived(args);
+      if (!application) {
+        throw new NotFoundError("no application found with the given id");
+      }
+      return application;
+    },
+
+    deleteAnApplication: async (args: {
+      userId: string;
+      applicationId: string;
+    }) => {
+      const deleted = await repository.deleteAnApplication(args);
+      if (!deleted) {
+        throw new NotFoundError("no application found with the given id");
+      }
+      return deleted;
+    },
+
+    getEvents: async (args: { userId: string; applicationId: string }) => {
+      const events = await repository.getEvents(args);
+      if (!events) {
+        throw new NotFoundError("no application found with the given id");
+      }
+      return events;
+    },
+
+    getStats: async ({ userId }: { userId: string }) => {
+      const rows = await repository.getStats({ userId });
+
+      // byStatus counts the active (non-archived) pipeline only;
+      // every status is present so the client never has to default missing keys
+      const byStatus: Record<ApplicationStatus, number> = {
+        WISHLIST: 0,
+        APPLIED: 0,
+        OA: 0,
+        INTERVIEW: 0,
+        OFFER: 0,
+        REJECTED: 0,
+        GHOSTED: 0,
+      };
+      let active = 0;
+      let archived = 0;
+
+      for (const row of rows) {
+        const count = Number(row.count);
+        if (row.isArchived) {
+          archived += count;
+        } else {
+          active += count;
+          byStatus[row.status] += count;
+        }
+      }
+
+      return { total: active + archived, active, archived, byStatus };
     },
   };
 };

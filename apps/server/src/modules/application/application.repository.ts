@@ -2,8 +2,29 @@ import type { DB } from "../../prisma/db.js";
 import type {
   ApplicationData,
   ApplicationQuery,
+  ApplicationStatus,
   ApplicationUpdateData,
 } from "./application.validation.js";
+
+const applicationColumns = [
+  "id",
+  "userId",
+  "jobDescription",
+  "company",
+  "role",
+  "jobUrl",
+  "location",
+  "workMode",
+  "salaryMin",
+  "salaryMax",
+  "salaryUnit",
+  "resume",
+  "deadline",
+  "status",
+  "isArchived",
+  "updatedAt",
+  "createdAt",
+] as const;
 
 export const makeApplicationRepository = (db: DB) => {
   return {
@@ -16,23 +37,7 @@ export const makeApplicationRepository = (db: DB) => {
     }) => {
       return await db.transaction(async (tx) => {
         const application = await tx.orm.public.Application.select(
-          "id",
-          "userId",
-          "jobDescription",
-          "company",
-          "role",
-          "jobUrl",
-          "location",
-          "workMode",
-          "salaryMin",
-          "salaryMax",
-          "salaryUnit",
-          "resume",
-          "deadline",
-          "status",
-          "isArchived",
-          "updatedAt",
-          "createdAt",
+          ...applicationColumns,
         ).create({
           userId,
           ...applicationData,
@@ -133,23 +138,7 @@ export const makeApplicationRepository = (db: DB) => {
       applicationId: string;
     }) => {
       const application = await db.orm.public.Application.select(
-        "id",
-        "userId",
-        "jobDescription",
-        "company",
-        "role",
-        "jobUrl",
-        "location",
-        "workMode",
-        "salaryMin",
-        "salaryMax",
-        "salaryUnit",
-        "resume",
-        "deadline",
-        "status",
-        "isArchived",
-        "updatedAt",
-        "createdAt",
+        ...applicationColumns,
       )
         .where({
           userId,
@@ -176,7 +165,6 @@ export const makeApplicationRepository = (db: DB) => {
     }) => {
       return await db.transaction(async (tx) => {
         const existing = await tx.orm.public.Application.select(
-          "status",
           "salaryMin",
           "salaryMax",
         )
@@ -192,44 +180,115 @@ export const makeApplicationRepository = (db: DB) => {
           userId,
           id: applicationId,
         })
-          .select(
-            "id",
-            "userId",
-            "jobDescription",
-            "company",
-            "role",
-            "jobUrl",
-            "location",
-            "workMode",
-            "salaryMin",
-            "salaryMax",
-            "salaryUnit",
-            "resume",
-            "deadline",
-            "status",
-            "isArchived",
-            "updatedAt",
-            "createdAt",
-          )
+          .select(...applicationColumns)
           .update({
             ...applicationData,
           });
 
-        if (
-          application &&
-          applicationData.status !== undefined &&
-          applicationData.status !== existing.status
-        ) {
+        return application;
+      });
+    },
+
+    updateStatus: async ({
+      userId,
+      applicationId,
+      status,
+    }: {
+      userId: string;
+      applicationId: string;
+      status: ApplicationStatus;
+    }) => {
+      return await db.transaction(async (tx) => {
+        const existing = await tx.orm.public.Application.select(
+          ...applicationColumns,
+        )
+          .where({ userId, id: applicationId })
+          .first();
+        if (!existing) {
+          return null;
+        }
+        // no-op: same status, nothing to update and no event to record
+        if (existing.status === status) {
+          return existing;
+        }
+
+        const application = await tx.orm.public.Application.where({
+          userId,
+          id: applicationId,
+        })
+          .select(...applicationColumns)
+          .update({ status });
+
+        if (application) {
           await tx.orm.public.ApplicationEvent.create({
             applicationId,
             type: "STATUS_CHANGED",
             fromStatus: existing.status,
-            toStatus: applicationData.status,
+            toStatus: status,
           });
         }
-
         return application;
       });
+    },
+
+    setArchived: async ({
+      userId,
+      applicationId,
+      isArchived,
+    }: {
+      userId: string;
+      applicationId: string;
+      isArchived: boolean;
+    }) => {
+      return await db.orm.public.Application.where({
+        userId,
+        id: applicationId,
+      })
+        .select(...applicationColumns)
+        .update({ isArchived });
+    },
+
+    deleteAnApplication: async ({
+      userId,
+      applicationId,
+    }: {
+      userId: string;
+      applicationId: string;
+    }) => {
+      // events and notes are removed by onDelete: Cascade
+      return await db.orm.public.Application.where({
+        userId,
+        id: applicationId,
+      })
+        .select("id")
+        .delete();
+    },
+
+    getEvents: async ({
+      userId,
+      applicationId,
+    }: {
+      userId: string;
+      applicationId: string;
+    }) => {
+      // ownership check first: events have no userId of their own
+      const application = await db.orm.public.Application.select("id")
+        .where({ userId, id: applicationId })
+        .first();
+      if (!application) {
+        return null;
+      }
+
+      return await db.orm.public.ApplicationEvent.where({ applicationId })
+        .orderBy([(e) => e.createdAt.asc(), (e) => e.id.asc()])
+        .select("id", "type", "fromStatus", "toStatus", "createdAt")
+        .all();
+    },
+
+    getStats: async ({ userId }: { userId: string }) => {
+      return await db.orm.public.Application.where({ userId })
+        .groupBy("status", "isArchived")
+        .aggregate((agg) => ({ count: agg.count() }));
     },
   };
 };

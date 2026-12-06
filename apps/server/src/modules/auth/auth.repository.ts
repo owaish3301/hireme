@@ -134,6 +134,19 @@ export const makeAuthRepository = (db: DB) => {
       await revokeSessionFamily(session.familyId);
       return;
     },
+
+    completeOnboarding: async (userId: string) => {
+      return await db.orm.public.User.where({ id: userId })
+        .select("avatarUrl", "email", "id", "isOnboarded", "name")
+        .update({ isOnboarded: true });
+    },
+
+    deleteUser: async (userId: string) => {
+      // sessions, applications, and their events and notes go with it (onDelete: Cascade)
+      return await db.orm.public.User.where({ id: userId })
+        .select("id")
+        .delete();
+    },
   };
 };
 

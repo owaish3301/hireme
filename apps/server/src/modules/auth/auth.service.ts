@@ -128,6 +128,14 @@ export const makeAuthService = ({
     getMe: async (userId: string) => {
       return await repository.getMe(userId);
     },
+
+    completeOnboarding: async (userId: string) => {
+      return await repository.completeOnboarding(userId);
+    },
+
+    deleteAccount: async (userId: string) => {
+      return await repository.deleteUser(userId);
+    },
   };
 };
 

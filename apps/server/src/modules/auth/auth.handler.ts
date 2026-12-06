@@ -140,6 +140,36 @@ export const makeAuthHandler = ({
       res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions);
       return sendSuccess(res, {});
     },
+
+    handleCompleteOnboarding: async (req: Request, res: Response) => {
+      const userId = req.userId;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const user = await service.completeOnboarding(userId);
+      if (!user) {
+        throw new NotFoundError("user not found");
+      }
+
+      return sendSuccess(res, { user }, "onboarding completed", 200);
+    },
+
+    handleDeleteAccount: async (req: Request, res: Response) => {
+      const userId = req.userId;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const deleted = await service.deleteAccount(userId);
+      if (!deleted) {
+        throw new NotFoundError("user not found");
+      }
+
+      // sessions are gone with the user; drop the now-useless cookie too
+      res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions);
+      return sendSuccess(res, {}, "account deleted", 200);
+    },
   };
 };
 
