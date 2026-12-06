@@ -1,67 +1,80 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import z from "zod";
 import { ConfigError } from "../error/config.error.js";
 
-function requireEnv(name: string): string {
-  const val = process.env[name];
-  if (!val) {
-    throw new ConfigError(`missing ${name}`);
-  }
-  return val;
-}
+const required = (name: string) =>
+  z.string({ error: `missing ${name}` }).min(1, { error: `missing ${name}` });
 
-function stripTrailingSlash(url: string): string {
-  return url.endsWith("/") ? url.slice(0, -1) : url;
-}
+const url = (name: string) =>
+  required(name).transform((u) => (u.endsWith("/") ? u.slice(0, -1) : u));
+
+const envSchema = z
+  .object({
+    PORT: required("PORT").pipe(
+      z.coerce
+        .number<string>()
+        .int({ error: "invalid port number" })
+        .min(1, { error: "invalid port number" })
+        .max(65535, { error: "invalid port number" }),
+    ),
+    DATABASE_URL: required("DATABASE_URL"),
+    NODE_ENV: z
+      .string()
+      .optional()
+      .transform((raw): "production" | "development" | "test" => {
+        if (raw === "production" || raw === "test") {
+          return raw;
+        }
+        if (raw !== "development") {
+          console.warn(
+            `unknown NODE_ENV "${raw ?? "unset"}", falling back to development`,
+          );
+        }
+        console.warn("Development environment");
+        return "development";
+      }),
+    CORS_ORIGIN: z.string().optional(),
+    GOOGLE_CLIENT_ID: required("GOOGLE_CLIENT_ID"),
+    GOOGLE_CLIENT_SECRET: required("GOOGLE_CLIENT_SECRET"),
+    BASE_API_URL: url("BASE_API_URL"),
+    FRONTEND_URL: url("FRONTEND_URL"),
+    // HS256 needs a key at least as long as its 256-bit output to be safe
+    JWT_SECRET: required("JWT_SECRET").refine(
+      (s) => Buffer.byteLength(s, "utf8") >= 32,
+      { error: "JWT_SECRET must be at least 32 bytes" },
+    ),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === "production" && !env.CORS_ORIGIN) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CORS_ORIGIN"],
+        message: "CORS_ORIGIN must be explicitly defined in production",
+      });
+    }
+  })
+  .transform((env) => ({
+    PORT: env.PORT,
+    DSN: env.DATABASE_URL,
+    NODE_ENV: env.NODE_ENV,
+    CORS_ORIGIN: (env.CORS_ORIGIN || "http://localhost:5173")
+      .split(",")
+      .map((item) => item.trim()),
+    GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET,
+    BASE_API_URL: env.BASE_API_URL,
+    FRONTEND_URL: env.FRONTEND_URL,
+    JWT_SECRET: env.JWT_SECRET,
+  }));
 
 function loadConfig() {
-  return {
-    PORT: (() => {
-      const port = Number(requireEnv("PORT"));
-      if (!Number.isInteger(port) || port < 1 || port > 65535) {
-        throw new ConfigError("invalid port number");
-      }
-      return port;
-    })(),
-    DSN: requireEnv("DATABASE_URL"),
-    NODE_ENV: ((): "production" | "development" | "test" => {
-      const raw = process.env.NODE_ENV;
-      if (raw === "production" || raw === "test") {
-        return raw;
-      }
-      if (raw !== "development") {
-        console.warn(
-          `unknown NODE_ENV "${raw ?? "unset"}", falling back to development`,
-        );
-      }
-      console.warn("Development environment");
-      return "development";
-    })(),
-    CORS_ORIGIN: (() => {
-      if (process.env.NODE_ENV === "production" && !process.env.CORS_ORIGIN) {
-        throw new ConfigError(
-          "CORS_ORIGIN must be explicitly defined in production",
-        );
-      }
-      const origins = (
-        process.env.CORS_ORIGIN || "http://localhost:5173"
-      ).split(",");
-      return origins.map((item) => item.trim());
-    })(),
-    GOOGLE_CLIENT_ID: requireEnv("GOOGLE_CLIENT_ID"),
-    GOOGLE_CLIENT_SECRET: requireEnv("GOOGLE_CLIENT_SECRET"),
-    BASE_API_URL: stripTrailingSlash(requireEnv("BASE_API_URL")),
-    FRONTEND_URL: stripTrailingSlash(requireEnv("FRONTEND_URL")),
-    JWT_SECRET: (() => {
-      const secret = requireEnv("JWT_SECRET");
-      // HS256 needs a key at least as long as its 256-bit output to be safe
-      if (Buffer.byteLength(secret, "utf8") < 32) {
-        throw new ConfigError("JWT_SECRET must be at least 32 bytes");
-      }
-      return secret;
-    })(),
-  };
+  const result = envSchema.safeParse(process.env);
+  if (!result.success) {
+    throw new ConfigError(result.error.issues.map((i) => i.message).join("; "));
+  }
+  return result.data;
 }
 
 function loadConfigOrExit(): ReturnType<typeof loadConfig> {

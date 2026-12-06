@@ -1,45 +1,73 @@
 import z from "zod";
 
-export const applicationSchema = z
-  .object({
-    jobDescription: z.string().trim().max(20_000).optional(),
-    company: z.string().trim().min(1),
-    role: z.string().trim().min(1),
-    jobUrl: z.url().optional(),
-    location: z.string().optional(),
-    workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]).optional(),
-    salaryMin: z.int().nonnegative().optional(),
-    salaryMax: z.int().nonnegative().optional(),
-    salaryUnit: z.enum(["YEARLY", "MONTHLY"]).optional(),
-    resume: z.url().optional(),
-    deadline: z.iso
-      .datetime()
-      .transform((s) => new Date(s))
-      .optional(),
-    status: z
-      .enum([
-        "WISHLIST",
-        "APPLIED",
-        "OA",
-        "INTERVIEW",
-        "OFFER",
-        "REJECTED",
-        "GHOSTED",
-      ])
-      .optional(),
-  })
-  .refine(
-    (d) =>
-      d.salaryMin == null || d.salaryMax == null || d.salaryMin <= d.salaryMax,
-    {
-      message: "invalid salary range, minimum must not exceed maximum",
-      path: ["salaryMax"],
-    },
-  );
+const applicationStatus = z.enum([
+  "WISHLIST",
+  "APPLIED",
+  "OA",
+  "INTERVIEW",
+  "OFFER",
+  "REJECTED",
+  "GHOSTED",
+]);
+
+const deadline = z.iso.datetime().transform((s) => new Date(s));
+
+const applicationBase = z.object({
+  jobDescription: z.string().trim().max(20_000).optional(),
+  company: z.string().trim().min(1),
+  role: z.string().trim().min(1),
+  jobUrl: z.url().optional(),
+  location: z.string().optional(),
+  workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]).optional(),
+  salaryMin: z.int().nonnegative().optional(),
+  salaryMax: z.int().nonnegative().optional(),
+  salaryUnit: z.enum(["YEARLY", "MONTHLY"]).optional(),
+  resume: z.url().optional(),
+  deadline: deadline.optional(),
+  status: applicationStatus.optional(),
+});
+
+export const isValidSalaryRange = (d: {
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+}) => d.salaryMin == null || d.salaryMax == null || d.salaryMin <= d.salaryMax;
+
+export const salaryRangeError = {
+  message: "invalid salary range, minimum must not exceed maximum",
+  path: ["salaryMax"],
+};
+
+export const applicationSchema = applicationBase.refine(
+  isValidSalaryRange,
+  salaryRangeError,
+);
 
 export type ApplicationData = z.infer<typeof applicationSchema>;
 
-export const applicationQuery = z
+// PATCH: every field optional; columns that are nullable in the DB accept null to clear them
+export const applicationUpdateSchema = applicationBase
+  .extend({
+    jobDescription: z.string().trim().max(20_000).nullable(),
+    jobUrl: z.url().nullable(),
+    location: z.string().nullable(),
+    salaryMin: z.int().nonnegative().nullable(),
+    salaryMax: z.int().nonnegative().nullable(),
+    salaryUnit: z.enum(["YEARLY", "MONTHLY"]).nullable(),
+    resume: z.url().nullable(),
+    deadline: deadline.nullable(),
+    workMode: z.enum(["REMOTE", "ONSITE", "HYBRID", "UNKNOWN"]),
+    status: applicationStatus,
+  })
+  .partial()
+  .refine((d) => Object.keys(d).length > 0, {
+    message: "at least one field must be provided",
+  })
+  .refine(isValidSalaryRange, salaryRangeError);
+
+export type ApplicationUpdateData = z.infer<typeof applicationUpdateSchema>;
+
+
+export const applicationQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
@@ -86,7 +114,7 @@ export const applicationQuery = z
       path: ["deadlineBefore"],
     },
   );
-export type ApplicationQuery = z.infer<typeof applicationQuery>;
+export type ApplicationQuery = z.infer<typeof applicationQuerySchema>;
 
-export const applicationIdParam = z.object({ id: z.uuid() });
-export type ApplicationIdParam = z.infer<typeof applicationIdParam>;
+export const applicationIdSchema = z.object({ id: z.uuid() });
+export type ApplicationId = z.infer<typeof applicationIdSchema>;

@@ -32,6 +32,13 @@ export const makeApplicationRoute = ({
     handler.getAnApplication,
   );
 
+  // update an application
+  applicationRouter.patch(
+    "/:id",
+    authMiddleware.requireAuth,
+    handler.updateAnApplication,
+  );
+
   return applicationRouter;
 };
 

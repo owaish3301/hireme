@@ -4,9 +4,10 @@ import { sendSuccess } from "../../utils/response.js";
 import type { ApplicationService } from "./application.service.js";
 import type { Request, Response } from "express";
 import {
-  applicationIdParam,
-  applicationQuery,
+  applicationIdSchema,
+  applicationQuerySchema,
   applicationSchema,
+  applicationUpdateSchema,
 } from "./application.validation.js";
 
 export const makeApplicationHandler = (service: ApplicationService) => {
@@ -17,14 +18,14 @@ export const makeApplicationHandler = (service: ApplicationService) => {
         throw new UnauthenticatedError();
       }
 
-      const result = applicationSchema.safeParse(req.body);
-      if (!result.success) {
-        throw ValidationError.fromZod(result.error);
+      const applicationDataParsed = applicationSchema.safeParse(req.body);
+      if (!applicationDataParsed.success) {
+        throw ValidationError.fromZod(applicationDataParsed.error);
       }
 
       const application = await service.createApplication({
         userId,
-        data: result.data,
+        data: applicationDataParsed.data,
       });
 
       return sendSuccess(
@@ -40,16 +41,18 @@ export const makeApplicationHandler = (service: ApplicationService) => {
       if (!userId) {
         throw new UnauthenticatedError();
       }
-      const result = applicationQuery.safeParse(req.query);
-      if (!result.success) {
-        throw ValidationError.fromZod(result.error);
+      const applicationQueryParsed = applicationQuerySchema.safeParse(
+        req.query,
+      );
+      if (!applicationQueryParsed.success) {
+        throw ValidationError.fromZod(applicationQueryParsed.error);
       }
 
       const { applications, total } = await service.getApplications({
         userId,
-        applicationQuery: result.data,
+        applicationQuery: applicationQueryParsed.data,
       });
-      const { page, limit } = result.data;
+      const { page, limit } = applicationQueryParsed.data;
 
       return sendSuccess(res, { applications }, "applications fetched", 200, {
         page,
@@ -66,15 +69,49 @@ export const makeApplicationHandler = (service: ApplicationService) => {
         throw new UnauthenticatedError();
       }
 
-      const result = applicationIdParam.safeParse(req.params);
-      if (!result.success) {
-        throw ValidationError.fromZod(result.error);
+      const applicationIdParamParsed = applicationIdSchema.safeParse(
+        req.params,
+      );
+      if (!applicationIdParamParsed.success) {
+        throw ValidationError.fromZod(applicationIdParamParsed.error);
       }
       const application = await service.getAnApplication({
         userId,
-        applicationId: result.data.id,
+        applicationId: applicationIdParamParsed.data.id,
       });
       return sendSuccess(res, { application });
+    },
+
+    updateAnApplication: async (req: Request, res: Response) => {
+      const { userId } = req;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const applicationIdParsed = applicationIdSchema.safeParse(req.params);
+      if (!applicationIdParsed.success) {
+        throw ValidationError.fromZod(applicationIdParsed.error);
+      }
+
+      const applicationDataParsed = applicationUpdateSchema.safeParse(
+        req.body,
+      );
+      if (!applicationDataParsed.success) {
+        throw ValidationError.fromZod(applicationDataParsed.error);
+      }
+
+      const application = await service.updateAnApplication({
+        userId,
+        applicationId: applicationIdParsed.data.id,
+        applicationData: applicationDataParsed.data,
+      });
+
+      return sendSuccess(
+        res,
+        { application },
+        "application updated successfully",
+        200,
+      );
     },
   };
 };

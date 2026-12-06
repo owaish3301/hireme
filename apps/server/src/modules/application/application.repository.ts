@@ -2,6 +2,7 @@ import type { DB } from "../../prisma/db.js";
 import type {
   ApplicationData,
   ApplicationQuery,
+  ApplicationUpdateData,
 } from "./application.validation.js";
 
 export const makeApplicationRepository = (db: DB) => {
@@ -157,6 +158,78 @@ export const makeApplicationRepository = (db: DB) => {
         .first();
 
       return application;
+    },
+
+    updateAnApplication: async ({
+      userId,
+      applicationId,
+      applicationData,
+      validate,
+    }: {
+      userId: string;
+      applicationId: string;
+      applicationData: ApplicationUpdateData;
+      validate?: (existing: {
+        salaryMin: number | null;
+        salaryMax: number | null;
+      }) => void;
+    }) => {
+      return await db.transaction(async (tx) => {
+        const existing = await tx.orm.public.Application.select(
+          "status",
+          "salaryMin",
+          "salaryMax",
+        )
+          .where({ userId, id: applicationId })
+          .first();
+        if (!existing) {
+          return null;
+        }
+
+        validate?.(existing);
+
+        const application = await tx.orm.public.Application.where({
+          userId,
+          id: applicationId,
+        })
+          .select(
+            "id",
+            "userId",
+            "jobDescription",
+            "company",
+            "role",
+            "jobUrl",
+            "location",
+            "workMode",
+            "salaryMin",
+            "salaryMax",
+            "salaryUnit",
+            "resume",
+            "deadline",
+            "status",
+            "isArchived",
+            "updatedAt",
+            "createdAt",
+          )
+          .update({
+            ...applicationData,
+          });
+
+        if (
+          application &&
+          applicationData.status !== undefined &&
+          applicationData.status !== existing.status
+        ) {
+          await tx.orm.public.ApplicationEvent.create({
+            applicationId,
+            type: "STATUS_CHANGED",
+            fromStatus: existing.status,
+            toStatus: applicationData.status,
+          });
+        }
+
+        return application;
+      });
     },
   };
 };

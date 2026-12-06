@@ -1,8 +1,11 @@
-import { NotFoundError } from "../../error/client.error.js";
+import { NotFoundError, ValidationError } from "../../error/client.error.js";
 import type { ApplicationRepository } from "./application.repository.js";
-import type {
-  ApplicationData,
-  ApplicationQuery,
+import {
+  isValidSalaryRange,
+  salaryRangeError,
+  type ApplicationData,
+  type ApplicationQuery,
+  type ApplicationUpdateData,
 } from "./application.validation.js";
 
 export const makeApplicationService = (repository: ApplicationRepository) => {
@@ -46,6 +49,48 @@ export const makeApplicationService = (repository: ApplicationRepository) => {
       const application = await repository.getAnApplication({
         userId,
         applicationId,
+      });
+      if (!application) {
+        throw new NotFoundError("no application found with the given id");
+      }
+      return application;
+    },
+
+    updateAnApplication: async ({
+      userId,
+      applicationId,
+      applicationData,
+    }: {
+      userId: string;
+      applicationId: string;
+      applicationData: ApplicationUpdateData;
+    }) => {
+      const application = await repository.updateAnApplication({
+        userId,
+        applicationId,
+        applicationData,
+        // runs inside the transaction against the current row, so a PATCH of
+        // only one salary bound is still checked against the stored other bound
+        validate: (existing) => {
+          const merged = {
+            salaryMin:
+              applicationData.salaryMin !== undefined
+                ? applicationData.salaryMin
+                : existing.salaryMin,
+            salaryMax:
+              applicationData.salaryMax !== undefined
+                ? applicationData.salaryMax
+                : existing.salaryMax,
+          };
+          if (!isValidSalaryRange(merged)) {
+            throw new ValidationError([
+              {
+                field: salaryRangeError.path.join("."),
+                message: salaryRangeError.message,
+              },
+            ]);
+          }
+        },
       });
       if (!application) {
         throw new NotFoundError("no application found with the given id");
