@@ -14,6 +14,7 @@
     "@repo/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.5",
+    "axios": "^1.22.0",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -74,6 +74,8 @@
   --color-ink-3: #7b7266;
   --color-moss: #2f6b4f;
   --color-moss-soft: #e3ece4;
+  --color-clay: #9a4e35;
+  --color-clay-soft: #f3e8e2;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-rise: rise 480ms var(--ease-out-soft) both;
