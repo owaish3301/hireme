@@ -24,6 +24,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@repo/api": "workspace:*",
     "@prisma/orm-postgres": "8.0.0-rc.24",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

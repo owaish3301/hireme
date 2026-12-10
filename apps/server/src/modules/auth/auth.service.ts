@@ -9,6 +9,7 @@ import {
   JWT_AUDIENCE,
   JWT_ISSUER,
 } from "./auth.constant.js";
+import type { AuthUser } from "@repo/api/auth";
 import type { AuthRepository } from "./auth.repository.js";
 
 const hashRefreshToken = (refreshToken: string) => {
@@ -125,11 +126,11 @@ export const makeAuthService = ({
       return;
     },
 
-    getMe: async (userId: string) => {
+    getMe: async (userId: string): Promise<AuthUser | null> => {
       return await repository.getMe(userId);
     },
 
-    completeOnboarding: async (userId: string) => {
+    completeOnboarding: async (userId: string): Promise<AuthUser | null> => {
       return await repository.completeOnboarding(userId);
     },
 

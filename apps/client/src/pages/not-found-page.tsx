@@ -11,12 +11,12 @@ export function NotFoundPage() {
       </Link>
 
       <div className="flex flex-1 items-center justify-center py-16">
-        <div className="w-full max-w-[480px] animate-rise text-center">
+        <div className="w-full max-w-120 animate-rise text-center">
           <p className="font-mono text-xs text-ink-3 tabular-nums">Error 404</p>
           <h1 className="mt-4 font-serif text-[44px] leading-[1.04] tracking-[-0.02em] sm:text-[56px]">
             This page never made it to your pipeline
           </h1>
-          <p className="mx-auto mt-5 max-w-[380px] text-[17px] leading-7 text-ink-2">
+          <p className="mx-auto mt-5 max-w-95 text-[17px] leading-7 text-ink-2">
             The link may be old, or the page has moved. Your applications are right where you
             left them.
           </p>

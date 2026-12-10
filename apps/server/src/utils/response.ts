@@ -1,3 +1,4 @@
+import type { ApiError, ApiSuccess } from "@repo/api/response";
 import type { Response } from "express";
 
 export function sendSuccess<T>(
@@ -7,12 +8,13 @@ export function sendSuccess<T>(
   statusCode: number = 200,
   meta?: Record<string, unknown>,
 ) {
-  return res.status(statusCode).json({
+  const response: ApiSuccess<T> = {
     message,
     data,
     success: true,
     meta,
-  });
+  };
+  return res.status(statusCode).json(response);
 }
 
 export function sendError(
@@ -21,11 +23,12 @@ export function sendError(
   statusCode: number = 500,
   error: { code: string; details?: unknown },
 ) {
-  return res.status(statusCode).json({
+  const response: ApiError = {
     message,
     success: false,
     data: null,
     meta: null,
     error,
-  });
+  };
+  return res.status(statusCode).json(response);
 }

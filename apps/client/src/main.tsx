@@ -5,11 +5,16 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import "@repo/ui/globals.css";
 import { queryClient } from "./lib/query-client";
 import App from "./App";
+import { AuthProvider } from "./context/AuthProvider";
+import { Toaster } from "@repo/ui/components/sonner";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <AuthProvider>
+        <App />
+        <Toaster />
+      </AuthProvider>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   </StrictMode>,
