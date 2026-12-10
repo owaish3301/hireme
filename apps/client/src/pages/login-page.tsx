@@ -81,7 +81,7 @@ export function LoginPage() {
   return (
     <main className="grid min-h-svh grid-cols-[minmax(0,1fr)] bg-paper font-sans text-ink lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {/* Product */}
-      <section className="order-2 flex flex-col border-ink/6 bg-paper-raised px-6 py-12 sm:px-12 lg:order-1 lg:m-3 lg:rounded-[20px] lg:border lg:px-14 lg:py-10">
+      <section className="order-2 hidden flex-col border-ink/6 bg-paper-raised px-6 py-12 sm:px-12 lg:order-1 lg:m-3 lg:flex lg:rounded-[20px] lg:border lg:px-14 lg:py-10">
         <Wordmark className="hidden lg:inline-flex" />
 
         <div className="flex flex-1 flex-col justify-center gap-12 lg:py-12">
