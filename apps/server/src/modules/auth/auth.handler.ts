@@ -86,9 +86,9 @@ export const makeAuthHandler = ({
         });
 
         if (!isOnboarded) {
-          return res.redirect(`${FRONTEND_URL}/onboard`);
+          return res.redirect(`${FRONTEND_URL}/?onboard`);
         } else {
-          return res.redirect(`${FRONTEND_URL}/home`);
+          return res.redirect(`${FRONTEND_URL}/`);
         }
       } catch (e) {
         req.log.error({ err: e }, "google signin failed");
