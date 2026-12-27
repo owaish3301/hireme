@@ -10,6 +10,7 @@ model User {
   updatedAt    DateTime      @onUpdate(now()) @onCreate(now())
   sessions     Session[]
   applications Application[]
+  emails       Email[]
 }
 
 model Session {
@@ -30,25 +31,25 @@ model Session {
 }
 
 model Application {
-  id             String                @id @onCreate(uuid())
+  id             String                 @id @onCreate(uuid())
   userId         String
-  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobDescription String?
   company        String
   role           String
   jobUrl         String?
   location       String?
-  workMode       WorkMode              @default(UNKNOWN)
+  workMode       WorkMode               @default(UNKNOWN)
   salaryMin      Int?
   salaryMax      Int?
   salaryUnit     ApplicationSalaryUnit?
   resume         String?
   deadline       DateTime?
-  status         ApplicationStatus     @default(WISHLIST)
-  source         ApplicationSource     @default(MANUAL)
-  isArchived     Boolean               @default(false)
-  createdAt      DateTime              @onCreate(now())
-  updatedAt      DateTime              @onUpdate(now()) @onCreate(now())
+  status         ApplicationStatus      @default(WISHLIST)
+  source         ApplicationSource      @default(MANUAL)
+  isArchived     Boolean                @default(false)
+  createdAt      DateTime               @onCreate(now())
+  updatedAt      DateTime               @onUpdate(now()) @onCreate(now())
   events         ApplicationEvent[]
   notes          ApplicationNote[]
 
@@ -108,4 +109,28 @@ model ApplicationNote {
   updatedAt     DateTime    @onUpdate(now()) @onCreate(now())
 
   @@index([applicationId])
+}
+
+model Email {
+  id             String     @id @onCreate(uuid())
+  address        String
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleSub      String     @unique
+  createdAt      DateTime   @onCreate(now())
+  lastSyncedOn   DateTime?
+  syncStatus     SyncStatus @default(ACTIVE)
+  accessToken    String
+  refreshToken   String
+  tokenExpiresAt DateTime
+  historyId      String?
+
+  @@unique([userId, address])
+}
+
+enum SyncStatus {
+  ACTIVE
+  SYNCING
+  ERROR
+  DISCONNECTED
 }

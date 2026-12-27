@@ -16,6 +16,10 @@
       "model": "ApplicationNote",
       "namespace": "public"
     },
+    "Email": {
+      "model": "Email",
+      "namespace": "public"
+    },
     "Session": {
       "model": "Session",
       "namespace": "public"
@@ -98,6 +102,27 @@
               {
                 "name": "GHOSTED",
                 "value": "GHOSTED"
+              }
+            ]
+          },
+          "SyncStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ACTIVE",
+                "value": "ACTIVE"
+              },
+              {
+                "name": "SYNCING",
+                "value": "SYNCING"
+              },
+              {
+                "name": "ERROR",
+                "value": "ERROR"
+              },
+              {
+                "name": "DISCONNECTED",
+                "value": "DISCONNECTED"
               }
             ]
           },
@@ -588,6 +613,159 @@
               "table": "ApplicationNote"
             }
           },
+          "Email": {
+            "fields": {
+              "accessToken": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "address": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "googleSub": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "historyId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastSyncedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "refreshToken": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "syncStatus": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SyncStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "tokenExpiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "accessToken": {
+                  "column": "accessToken"
+                },
+                "address": {
+                  "column": "address"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "googleSub": {
+                  "column": "googleSub"
+                },
+                "historyId": {
+                  "column": "historyId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastSyncedOn": {
+                  "column": "lastSyncedOn"
+                },
+                "refreshToken": {
+                  "column": "refreshToken"
+                },
+                "syncStatus": {
+                  "column": "syncStatus"
+                },
+                "tokenExpiresAt": {
+                  "column": "tokenExpiresAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Email"
+            }
+          },
           "Session": {
             "fields": {
               "createdAt": {
@@ -814,6 +992,21 @@
                 },
                 "to": {
                   "model": "Application",
+                  "namespace": "public"
+                }
+              },
+              "emails": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Email",
                   "namespace": "public"
                 }
               },
@@ -1277,6 +1470,141 @@
               },
               "uniques": []
             },
+            "Email": {
+              "checks": [
+                {
+                  "expression": "\"syncStatus\" IN ('ACTIVE', 'SYNCING', 'ERROR', 'DISCONNECTED')",
+                  "name": "Email_syncStatus_check_10fdc89e",
+                  "prefix": "Email_syncStatus_check"
+                }
+              ],
+              "columns": {
+                "accessToken": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "googleSub": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "historyId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastSyncedOn": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "refreshToken": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "syncStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ACTIVE"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SyncStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "tokenExpiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Email_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Email"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "Email_userId_idx_a489d58a",
+                  "prefix": "Email_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "googleSub"
+                  ]
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "address"
+                  ]
+                }
+              ]
+            },
             "Session": {
               "columns": {
                 "createdAt": {
@@ -1512,6 +1840,15 @@
                 "GHOSTED"
               ]
             },
+            "SyncStatus": {
+              "kind": "valueSet",
+              "values": [
+                "ACTIVE",
+                "SYNCING",
+                "ERROR",
+                "DISCONNECTED"
+              ]
+            },
             "WorkMode": {
               "kind": "valueSet",
               "values": [
@@ -1527,10 +1864,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "755ccabf1df9af088dd06c1bf0a9c9ac763a338e8179fd678121ce88a896a4dc"
+    "storageHash": "6ec84e8eb20fb7dfddca2dee1f502cc437428314dc60bbdd6c1aa6597f9c4318"
   },
   "execution": {
-    "executionHash": "a791ab3e9668e438e4587780218adfc3988cccdab835ea1fc9ec8884273f1cef",
+    "executionHash": "f1d0fa6fd602f3eb8811fa75fe9648976364d3dee9f5abc9d42a9eada82c5a25",
     "mutations": {
       "defaults": [
         {
@@ -1647,6 +1984,31 @@
           "ref": {
             "entry": "ApplicationNote",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Email",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Email",
+            "field": "id",
             "namespace": "public"
           }
         },

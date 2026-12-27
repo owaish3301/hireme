@@ -1,0 +1,247 @@
+[
+  {
+    "id": "table.Email",
+    "label": "Create table \"Email\"",
+    "summary": "Creates table \"Email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Email\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Email\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Email\"",
+        "sql": "CREATE TABLE \"public\".\"Email\" (\n  \"accessToken\" text NOT NULL,\n  \"address\" text NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"googleSub\" text NOT NULL,\n  \"historyId\" text,\n  \"id\" text NOT NULL,\n  \"lastSyncedOn\" timestamptz(3),\n  \"refreshToken\" text NOT NULL,\n  \"syncStatus\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"tokenExpiresAt\" timestamptz(3) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Email_syncStatus_check_10fdc89e\" CHECK (\"syncStatus\" IN ('ACTIVE', 'SYNCING', 'ERROR', 'DISCONNECTED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Email\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Email\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.Email.Email_googleSub_key",
+    "label": "Add unique constraint on \"Email\" (googleSub)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Email_googleSub_key",
+        "table": "Email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Email_googleSub_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Email_googleSub_key",
+          "public",
+          "\"public\".\"Email\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Email_googleSub_key\" on \"Email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Email_googleSub_key\"",
+        "sql": "ALTER TABLE \"public\".\"Email\" ADD CONSTRAINT \"Email_googleSub_key\" UNIQUE (\"googleSub\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Email_googleSub_key\" exists on (googleSub)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Email_googleSub_key",
+          "public",
+          "\"public\".\"Email\"",
+          "u",
+          "[\"googleSub\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Email.Email_userId_address_key",
+    "label": "Add unique constraint on \"Email\" (userId, address)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Email_userId_address_key",
+        "table": "Email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Email_userId_address_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Email_userId_address_key",
+          "public",
+          "\"public\".\"Email\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Email_userId_address_key\" on \"Email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Email_userId_address_key\"",
+        "sql": "ALTER TABLE \"public\".\"Email\" ADD CONSTRAINT \"Email_userId_address_key\" UNIQUE (\"userId\", \"address\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Email_userId_address_key\" exists on (userId, address)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Email_userId_address_key",
+          "public",
+          "\"public\".\"Email\"",
+          "u",
+          "[\"userId\",\"address\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Email.Email_userId_idx_a489d58a",
+    "label": "Create index \"Email_userId_idx_a489d58a\" on \"Email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Email_userId_idx_a489d58a",
+        "table": "Email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Email_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Email_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Email_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Email_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"Email_userId_idx_a489d58a\" ON \"public\".\"Email\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Email_userId_idx_a489d58a\" exists on \"Email\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Email_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"Email\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Email.Email_userId_fkey",
+    "label": "Add foreign key \"Email_userId_fkey\" on \"Email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Email_userId_fkey",
+        "table": "Email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Email_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Email_userId_fkey",
+          "public",
+          "\"public\".\"Email\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Email_userId_fkey\" on \"Email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Email_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Email\"\nADD CONSTRAINT \"Email_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Email_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Email_userId_fkey",
+          "public",
+          "\"public\".\"Email\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

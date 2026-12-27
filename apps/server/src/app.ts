@@ -14,18 +14,21 @@ import { makeHealthModule } from "./modules/health/health.module.js";
 import { makeAuthModule } from "./modules/auth/auth.module.js";
 import type { DB } from "./prisma/db.js";
 import type { Logger } from "pino";
-import { makeAuthClient, type AuthClient } from "./modules/auth/auth.google.js";
+import { makeAuthClient, type AuthClient } from "./lib/auth.google.js";
 import { makeApplicationModule } from "./modules/application/application.module.js";
+import { makeMailModule } from "./modules/mail/mail.module.js";
 
 // third-party services the app talks to. tests swap these for fakes;
 // add a field here for each new integration (email, storage, ...)
 export type External = {
-  google: AuthClient;
+  googleAuth: AuthClient;
+  googleMail: AuthClient;
 };
 
 // the real clients, built from config. the only place that knows how
 export const makeExternal = (config: Config): External => ({
-  google: makeAuthClient(config),
+  googleAuth: makeAuthClient({ ...config, path: "auth" }),
+  googleMail: makeAuthClient({ ...config, path: "mails" }),
 });
 
 export const makeApp = ({
@@ -52,7 +55,7 @@ export const makeApp = ({
   const health = makeHealthModule({ db });
   apiRouter.use("", health);
 
-  const auth = makeAuthModule({ db, config, authClient: external.google });
+  const auth = makeAuthModule({ db, config, authClient: external.googleAuth });
   apiRouter.use("/auth", auth.router);
 
   const application = makeApplicationModule({
@@ -60,6 +63,14 @@ export const makeApp = ({
     authMiddleware: auth.middleware,
   });
   apiRouter.use("/applications", application);
+
+  const mail = makeMailModule({
+    db,
+    googleMailClient: external.googleMail,
+    config,
+    authMiddleware: auth.middleware,
+  });
+  apiRouter.use("/mails", mail);
 
   app.use("/api", apiRouter);
 

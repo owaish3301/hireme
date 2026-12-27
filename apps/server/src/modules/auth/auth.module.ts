@@ -4,7 +4,7 @@ import {
   makeOauthCookieOptions,
   makeRefreshCookieOptions,
 } from "./auth.constant.js";
-import type { AuthClient } from "./auth.google.js";
+import type { AuthClient } from "../../lib/auth.google.js";
 import { makeAuthHandler } from "./auth.handler.js";
 import { makeAuthMiddleware } from "./auth.middleware.js";
 import { makeAuthRepository } from "./auth.repository.js";
