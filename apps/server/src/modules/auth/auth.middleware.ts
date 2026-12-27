@@ -21,7 +21,11 @@ export const makeAuthMiddleware = ({ JWT_SECRET }: { JWT_SECRET: string }) => {
       } catch {
         throw new UnauthenticatedError(); // only token problems land here
       }
-      if (typeof payload === "string" || typeof payload.sub !== "string") {
+      if (
+        typeof payload === "string" ||
+        typeof payload.sub !== "string" ||
+        payload.purpose !== undefined
+      ) {
         throw new UnauthenticatedError();
       }
       req.userId = payload.sub;

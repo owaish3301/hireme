@@ -4,7 +4,6 @@ import { createStateToken } from "../auth/createTokens.js";
 import jwt from "jsonwebtoken";
 import {
   JWT_ALGORITHM,
-  JWT_AUDIENCE,
   JWT_ISSUER,
 } from "../auth/auth.constant.js";
 import { AuthError, UnauthenticatedError } from "../../error/auth.error.js";
@@ -13,6 +12,7 @@ import { errors } from "../../error/constants.js";
 import type { TokenCipher } from "../../lib/crypto.js";
 
 const MAX_CONNECTED_EMAILS = 3;
+const GMAIL_OAUTH_JWT_AUDIENCE = "hireme-gmail-oauth";
 
 export const makeMailService = ({
   repository,
@@ -51,7 +51,7 @@ export const makeMailService = ({
         JWT_SECRET,
         {
           algorithm: JWT_ALGORITHM,
-          audience: JWT_AUDIENCE,
+          audience: GMAIL_OAUTH_JWT_AUDIENCE,
           issuer: JWT_ISSUER,
           expiresIn: "300s",
         },
@@ -91,7 +91,7 @@ export const makeMailService = ({
       try {
         payload = jwt.verify(state, JWT_SECRET, {
           algorithms: [JWT_ALGORITHM],
-          audience: JWT_AUDIENCE,
+          audience: GMAIL_OAUTH_JWT_AUDIENCE,
           issuer: JWT_ISSUER,
         });
       } catch {
