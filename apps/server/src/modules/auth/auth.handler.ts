@@ -55,21 +55,21 @@ export const makeAuthHandler = ({
 
       if (
         typeof code !== "string" ||
-        !code ||
+        !code.trim() ||
         typeof state !== "string" ||
-        !state
+        !state.trim()
       ) {
         return res.redirect(`${FRONTEND_URL}/login?error=login_failed`);
       }
 
       if (
         typeof stateCookie !== "string" ||
-        !stateCookie ||
+        !stateCookie.trim() ||
         stateCookie !== state ||
         typeof nonce !== "string" ||
-        !nonce ||
+        !nonce.trim() ||
         typeof codeVerifier !== "string" ||
-        !codeVerifier
+        !codeVerifier.trim()
       ) {
         return res.redirect(`${FRONTEND_URL}/login?error=login_failed`);
       }

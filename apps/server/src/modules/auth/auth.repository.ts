@@ -17,7 +17,7 @@ export const makeAuthRepository = (db: DB) => {
   return {
     createNewUser: async (userInfo: TokenPayload) => {
       const { sub, email, name, picture } = userInfo;
-      if (!email || !name) {
+      if (!email?.trim() || !name?.trim()) {
         throw new AuthError("google account missing email or name", {
           statusCode: 500,
           code: errors.INTERNAL_SERVER_ERROR,
@@ -90,6 +90,18 @@ export const makeAuthRepository = (db: DB) => {
       }
 
       await db.transaction(async (tx) => {
+        // lock the User row first (matching deleteUser's lock order) so a
+        // concurrent account deletion either finishes first (returning 0 rows
+        // here) or waits until this transaction commits before cascading
+        const userExists = await tx.query(
+          tx.raw.sql`SELECT 1 AS ok FROM "User" WHERE id = ${oldSession.userId} FOR KEY SHARE`
+            .returnsRow({ ok: "pg/int4@1" })
+            .build(),
+        );
+        if (userExists.length === 0) {
+          throw new UnauthenticatedError();
+        }
+
         const newSession = await tx.orm.public.Session.create({
           userId: oldSession.userId,
           refreshTokenHash: newRefreshTokenHash,

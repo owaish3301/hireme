@@ -7,8 +7,9 @@ export const makeAuthMiddleware = ({ JWT_SECRET }: { JWT_SECRET: string }) => {
   return {
     requireAuth: (req: Request, _res: Response, next: NextFunction) => {
       const header = req.headers.authorization;
-      const [scheme, token] = header?.split(" ") ?? [];
-      if (scheme !== "Bearer" || !token) {
+      const parts = header?.split(" ") ?? [];
+      const [scheme, token] = parts;
+      if (parts.length !== 2 || scheme !== "Bearer" || !token) {
         throw new UnauthenticatedError();
       }
       let payload;
@@ -21,7 +22,11 @@ export const makeAuthMiddleware = ({ JWT_SECRET }: { JWT_SECRET: string }) => {
       } catch {
         throw new UnauthenticatedError(); // only token problems land here
       }
-      if (typeof payload === "string" || typeof payload.sub !== "string") {
+      if (
+        typeof payload === "string" ||
+        typeof payload.sub !== "string" ||
+        !payload.sub
+      ) {
         throw new UnauthenticatedError();
       }
       req.userId = payload.sub;
