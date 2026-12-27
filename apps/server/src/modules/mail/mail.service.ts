@@ -8,15 +8,20 @@ import {
   JWT_ISSUER,
 } from "../auth/auth.constant.js";
 import { AuthError, UnauthenticatedError } from "../../error/auth.error.js";
+import type { TokenCipher } from "../../lib/crypto.js";
 
 export const makeMailService = ({
   repository,
   googleMailClient,
+  GOOGLE_CLIENT_ID,
   JWT_SECRET,
+  tokenCipher,
 }: {
   repository: MailRepository;
   googleMailClient: OAuth2Client;
+  GOOGLE_CLIENT_ID: string;
   JWT_SECRET: string;
+  tokenCipher: TokenCipher;
 }) => {
   return {
     connectGoogle: async (userId: string) => {
@@ -94,15 +99,55 @@ export const makeMailService = ({
       });
 
       if (!tokens.access_token) {
-        throw new AuthError("google mail token response missing access_token", {});
+        throw new AuthError(
+          "google mail token response missing access_token",
+          {},
+        );
+      }
+
+      if (!tokens.id_token) {
+        throw new AuthError("google mail token response missing id_token", {});
       }
 
       const grantedScopes = tokens.scope?.split(" ") ?? [];
-      if (!grantedScopes.includes("https://www.googleapis.com/auth/gmail.readonly")) {
+      if (
+        !grantedScopes.includes(
+          "https://www.googleapis.com/auth/gmail.readonly",
+        )
+      ) {
         throw new AuthError("required gmail scope not granted", {});
       }
 
-      return { userId, tokens };
+      const ticket = await googleMailClient.verifyIdToken({
+        idToken: tokens.id_token,
+        audience: GOOGLE_CLIENT_ID,
+      });
+
+      const idPayload = ticket.getPayload();
+      if (!idPayload?.email || !idPayload.sub) {
+        throw new AuthError("google mail id token missing email or sub", {});
+      }
+
+      const tokenExpiresAt = tokens.expiry_date
+        ? new Date(tokens.expiry_date)
+        : new Date(Date.now() + 60 * 60 * 1000);
+
+      const email = await repository.upsertEmail({
+        userId,
+        address: idPayload.email,
+        googleSub: idPayload.sub,
+        accessToken: tokenCipher.encrypt(tokens.access_token),
+        refreshToken: tokens.refresh_token
+          ? tokenCipher.encrypt(tokens.refresh_token)
+          : undefined,
+        tokenExpiresAt,
+      });
+
+      return email;
+    },
+
+    listEmails: async (userId: string) => {
+      const emails = await repository.getEmailByUserId(userId);
     },
   };
 };

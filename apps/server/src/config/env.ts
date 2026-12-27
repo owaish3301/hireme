@@ -45,6 +45,10 @@ const envSchema = z
       (s) => Buffer.byteLength(s, "utf8") >= 32,
       { error: "JWT_SECRET must be at least 32 bytes" },
     ),
+    TOKEN_ENCRYPTION_KEY: required("TOKEN_ENCRYPTION_KEY").refine(
+      (s) => Buffer.from(s, "base64").length === 32,
+      { error: "TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key" },
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === "production" && !env.CORS_ORIGIN) {
@@ -67,6 +71,7 @@ const envSchema = z
     BASE_API_URL: env.BASE_API_URL,
     FRONTEND_URL: env.FRONTEND_URL,
     JWT_SECRET: env.JWT_SECRET,
+    TOKEN_ENCRYPTION_KEY: env.TOKEN_ENCRYPTION_KEY,
   }));
 
 function loadConfig() {
