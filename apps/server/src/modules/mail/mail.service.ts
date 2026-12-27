@@ -8,7 +8,11 @@ import {
   JWT_ISSUER,
 } from "../auth/auth.constant.js";
 import { AuthError, UnauthenticatedError } from "../../error/auth.error.js";
+import AppError from "../../error/error.js";
+import { errors } from "../../error/constants.js";
 import type { TokenCipher } from "../../lib/crypto.js";
+
+const MAX_CONNECTED_EMAILS = 3;
 
 export const makeMailService = ({
   repository,
@@ -25,6 +29,18 @@ export const makeMailService = ({
 }) => {
   return {
     connectGoogle: async (userId: string) => {
+      const existingEmails = await repository.getEmailByUserId(userId);
+      if (existingEmails.length >= MAX_CONNECTED_EMAILS) {
+        throw new AppError(
+          `Maximum of ${MAX_CONNECTED_EMAILS} connected emails reached`,
+          {
+            code: errors.INVALID_INPUT,
+            isOperational: true,
+            statusCode: 400,
+          },
+        );
+      }
+
       const stateNonce = createStateToken();
       const state = jwt.sign(
         {
@@ -148,6 +164,7 @@ export const makeMailService = ({
 
     listEmails: async (userId: string) => {
       const emails = await repository.getEmailByUserId(userId);
+      return emails;
     },
   };
 };

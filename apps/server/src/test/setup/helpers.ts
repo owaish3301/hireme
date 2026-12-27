@@ -15,6 +15,7 @@ export const makeTestConfig = (overrides: Partial<Config> = {}): Config => ({
   BASE_API_URL: "http://localhost:3000",
   FRONTEND_URL: "http://localhost:5173",
   JWT_SECRET: "test-jwt-secret-that-is-at-least-32-bytes-long",
+  TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
   ...overrides,
 });
 

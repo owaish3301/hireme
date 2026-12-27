@@ -10,4 +10,8 @@ export const queryKeys = {
     events: (id: string) =>
       [...queryKeys.applications.detail(id), "events"] as const,
   },
+  mails: {
+    all: ["mails"] as const,
+    list: () => [...queryKeys.mails.all, "list"] as const,
+  },
 } as const;

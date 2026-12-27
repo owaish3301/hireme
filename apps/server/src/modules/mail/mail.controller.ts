@@ -1,4 +1,5 @@
 import { AuthError, UnauthenticatedError } from "../../error/auth.error.js";
+import { sendSuccess } from "../../utils/response.js";
 import type { MailService } from "./mail.service.js";
 import type { CookieOptions, Request, Response } from "express";
 
@@ -100,6 +101,16 @@ export const makeMailHandler = ({
       }
 
       return res.redirect(`${FRONTEND_URL}/?onboard`);
+    },
+
+    getEmails: async (req: Request, res: Response) => {
+      const userId = req.userId;
+      if (!userId) {
+        throw new UnauthenticatedError();
+      }
+
+      const emails = await service.listEmails(userId);
+      return sendSuccess(res, { emails });
     },
   };
 };

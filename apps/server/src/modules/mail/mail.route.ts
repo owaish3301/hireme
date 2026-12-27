@@ -11,6 +11,7 @@ export const makeMailRoute = ({
 }) => {
   const router: Router = Router();
 
+  router.get("/", authMiddleware.requireAuth, handler.getEmails);
   router.get(
     "/google/connect",
     authMiddleware.requireAuth,

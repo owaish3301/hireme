@@ -59,6 +59,15 @@ export const makeMailRepository = (db: DB) => {
         conflictOn: { googleSub },
       });
     },
+
+    getEmailByUserId: async (userId: string) => {
+      const emails = await db.orm.public.Email.where({ userId })
+        .select("address", "createdAt", "id", "syncStatus", "lastSyncedOn")
+        .orderBy((u) => u.createdAt.desc())
+        .all();
+
+      return emails;
+    },
   };
 };
 
