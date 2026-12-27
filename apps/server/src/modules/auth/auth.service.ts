@@ -81,7 +81,7 @@ export const makeAuthService = ({
         throw new AuthError("id token nonce mismatch", {});
       }
 
-      if (!payload.email || payload.email_verified !== true) {
+      if (!payload.email?.trim() || payload.email_verified !== true) {
         throw new AuthError("google email not verified", {});
       }
 
