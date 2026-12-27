@@ -183,7 +183,7 @@ function TopNav({
   }, [menuOpen]);
 
   return (
-    <header className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-ink/8 px-6 py-3.5 sm:grid-cols-[1fr_minmax(0,280px)_1fr] sm:px-10">
+    <header className="grid h-15 shrink-0 grid-cols-[1fr_auto] items-center gap-4 border-b border-ink/8 px-6 sm:grid-cols-[1fr_minmax(0,280px)_1fr] sm:px-10">
       <div className="flex items-center">
         <Wordmark />
       </div>
@@ -507,7 +507,7 @@ function DroppableKanbanColumn({
   );
 }
 
-const KANBAN_LIST_PARAMS = { limit: 100, isArchived: false } as const;
+export const KANBAN_LIST_PARAMS = { limit: 100, isArchived: false } as const;
 
 /* 2. Kanban Pipeline */
 export function HomeIterationKanban() {
